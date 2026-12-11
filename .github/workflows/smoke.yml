@@ -1,0 +1,34 @@
+name: Preview smoke test
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      HEADPOND_PUBLISHED_PORT: 18473
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify adapter and policy contracts
+        run: python3 -m unittest discover -s tests
+      - name: Validate and start the quickstart
+        run: |
+          docker compose config --quiet
+          docker compose up --build --wait
+      - name: Verify routing, accounting and HTTP dashboard
+        run: python3 tests/docker_smoke.py http://127.0.0.1:18473
+      - name: Verify restart persistence
+        run: |
+          docker compose down
+          docker compose up --wait
+          python3 tests/docker_smoke.py http://127.0.0.1:18473 --persisted
+      - name: Show service logs on failure
+        if: failure()
+        run: docker compose logs --no-color
+      - name: Tear down the test instance
+        if: always()
+        run: docker compose down --volumes

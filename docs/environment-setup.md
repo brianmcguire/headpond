@@ -1,6 +1,27 @@
 # Implementing Headpond in an environment
 
-This guide starts with a measurable workflow and carries it from an offline example to a gateway-backed pilot and a standalone deployment plan. Headpond is in the design stage. The offline scorecard runs today. The live pilot uses your existing gateway and workflow application. The standalone section specifies the components and controls an implementation needs before it can serve production traffic.
+Start with the [local Docker quickstart](../README.md#docker-quickstart) to try the working preview. The controlled-pilot steps below take one workflow from an offline scorecard through a gateway-backed comparison and production planning.
+
+## Connect a real endpoint
+
+1. Start an approved OpenAI-compatible server that supports buffered text chat and `max_tokens`. Check its exact completion URL and served model ID. The upstream may be local or hosted. For hosted deployments, use HTTPS. The private boundary label reflects an operator assertion. Verify the network path and provider configuration yourself.
+2. Copy `config/openai.example.json` to `config/openai.local.json`. Update `endpoint` and `model`. Inside Docker Desktop, `host.docker.internal` reaches a service on the host when that service accepts connections from Docker. For Linux Docker Engine, add `--add-host=host.docker.internal:host-gateway` if needed, or use an approved reachable endpoint. Set the configured rates to decimal strings in USD per million tokens, or leave them `null` for unknown cost. Set both to `"0"` only when that is your intended accounting assumption. To use a credential, set `"token_env": "HEADPOND_UPSTREAM_TOKEN"` on the deployment and inject that environment variable with your normal secret process.
+3. Build and run a separate container and ledger. Add `-e HEADPOND_UPSTREAM_TOKEN` to the Docker command for a deployment that requires it. Do not include the secret in JSON or on the command line.
+
+   ```bash
+   cp -n config/openai.example.json config/openai.local.json
+   # Edit config/openai.local.json before continuing.
+   docker build -t headpond:local .
+   docker run --rm --name headpond-provider -p 127.0.0.1:8081:8080 \
+     -e HEADPOND_CONFIG=/app/config/local.json \
+     --mount "type=bind,source=$(pwd)/config/openai.local.json,target=/app/config/local.json,readonly" \
+     -v headpond-provider-data:/data headpond:local
+   ```
+
+4. Open [the provider preview](http://127.0.0.1:8081), use the synthetic summary sample, then expand the run and compare its recorded counts with the upstream's usage for the request. Add another deployment and list both IDs under `routes` to exercise different paths. Bump `revision` and restart after editing policy. A configured input-length threshold can select the second route directly. Otherwise the second route can run after the first completes and fails validation. HTTP errors and timeouts do not automatically retry.
+5. Use an allowlisted workflow ID in the chat request. Pass text messages only. The preview excludes tools, streaming, embeddings, model-specific sampling options, and unattended agent traffic. The `ticket` validator checks for `category` from `incident/request/other` and `priority` from `low/medium/high`. The `invoice` validator checks a nonempty `invoice_id` and numeric `subtotal`, `tax`, and `total` with matching arithmetic. When testing those validators on real endpoints, ask the model for the corresponding bare JSON in the messages. Business acceptance remains an explicit dashboard action or a `PUT /api/runs/<id>/outcome` request with `{"status":"accepted"}` or `{"status":"rejected"}`.
+
+The upstream may omit usage. Headpond leaves those attempts unmetered and leaves their costs unknown. It sums reported input and output tokens once, records cached input as a subset when available, and applies the configured input price to all input tokens. Spend is an inference estimate. The preview has no billing reconciliation, tenant authentication, budget reservations, background retries, or classifier. It is intended for trusted local testing with synthetic or approved non-sensitive text. Use one process per SQLite ledger.
 
 ## 1. Run the offline scorecard
 
@@ -146,7 +167,7 @@ Agree on release criteria before seeing results. An example is a 20% improvement
 
 ## 7. Build and deploy the standalone runtime
 
-Use this checklist when implementing Headpond itself. The public repository does not yet provide a container image, Helm chart, or runnable gateway binary.
+Use this checklist to take the Headpond preview toward production. The quickstart builds a local container from the repository. Production deployment artifacts and the controls below are future work.
 
 | Step | Implementation and exit condition |
 | --- | --- |

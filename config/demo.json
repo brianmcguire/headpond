@@ -1,0 +1,47 @@
+{
+  "revision": "demo-v1",
+  "deployments": {
+    "private-economy": {
+      "adapter": "demo", "boundary": "private", "model": "demo-economy",
+      "input_usd_per_million": "0.80", "output_usd_per_million": "2.40"
+    },
+    "private-standard": {
+      "adapter": "demo", "boundary": "private", "model": "demo-standard",
+      "input_usd_per_million": "3.00", "output_usd_per_million": "12.00"
+    },
+    "hosted-standard": {
+      "adapter": "demo", "boundary": "hosted", "model": "demo-hosted",
+      "input_usd_per_million": "2.00", "output_usd_per_million": "8.00"
+    }
+  },
+  "workflows": {
+    "summarize": {
+      "label": "Summarize",
+      "data_class": "general",
+      "allowed_boundaries": ["private", "hosted"],
+      "routes": ["private-economy", "hosted-standard"],
+      "complexity_characters": 180,
+      "max_output_tokens": 256,
+      "validator": "nonempty",
+      "sample": "The operations team completed the inventory count. Three locations reported low stock, and replenishment is scheduled for Friday."
+    },
+    "ticket.triage": {
+      "label": "Ticket triage",
+      "data_class": "restricted",
+      "allowed_boundaries": ["private"],
+      "routes": ["private-economy", "private-standard"],
+      "max_output_tokens": 128,
+      "validator": "ticket",
+      "sample": "The login page is unavailable for all users after a planned maintenance window."
+    },
+    "invoice.extract": {
+      "label": "Invoice extraction",
+      "data_class": "restricted",
+      "allowed_boundaries": ["private"],
+      "routes": ["private-economy", "private-standard"],
+      "max_output_tokens": 192,
+      "validator": "invoice",
+      "sample": "Invoice INV-2045. Subtotal USD 100.00; tax USD 8.00; total USD 108.00."
+    }
+  }
+}

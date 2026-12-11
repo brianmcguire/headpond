@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Headpond · Routing dashboard</title>
+  <link rel="stylesheet" href="/dashboard.css">
+  <script src="/dashboard.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <a class="brand" href="/"><span class="mark" aria-hidden="true"></span>Headpond</a>
+      <span class="label top-status" id="policy-status">Loading policy</span>
+    </div>
+  </header>
+  <main class="wrap">
+    <section class="intro" aria-labelledby="title">
+      <div>
+        <h1 id="title">Routing dashboard</h1>
+        <p>See where requests go and what every attempt costs.</p>
+      </div>
+      <button id="samples" class="primary" type="button" disabled>Run demo requests</button>
+    </section>
+    <p class="notice" id="notice" role="status"></p>
+
+    <section class="panel playground" aria-labelledby="try-title">
+      <div>
+        <h2 id="try-title">Try a workflow</h2>
+        <p>Choose a workflow to see its model, route, and validation result.</p>
+      </div>
+      <form id="request-form">
+        <label for="workflow">Workflow</label>
+        <select id="workflow" required></select>
+        <label for="prompt">Request</label>
+        <textarea id="prompt" rows="3" maxlength="32000" required></textarea>
+        <button class="secondary" id="send" type="submit" disabled>Send request</button>
+      </form>
+      <div id="response" class="response" hidden>
+        <h3>Latest response</h3><pre id="response-body"></pre>
+      </div>
+    </section>
+
+    <section aria-labelledby="activity-title" class="activity">
+      <div class="section-top">
+        <div>
+          <h2 id="activity-title">Recorded activity</h2>
+          <p id="metering">Waiting for activity.</p>
+        </div>
+        <div class="filters">
+          <label>Usage source
+            <select id="mode-filter">
+              <option value="demo">Simulated</option>
+              <option value="openai">Provider</option>
+            </select>
+          </label>
+          <label>Workflow
+            <select id="workflow-filter"><option value="">All workflows</option></select>
+          </label>
+          <button class="secondary" id="refresh" type="button">Refresh</button>
+        </div>
+      </div>
+      <dl class="metrics" id="metrics"></dl>
+      <div class="lower">
+        <section class="panel mix-box" aria-labelledby="mix-title">
+          <h3 id="mix-title">Attempts by deployment</h3>
+          <ul id="mix"></ul>
+        </section>
+        <section class="panel history-box" aria-labelledby="history-title">
+          <h3 id="history-title">Recent requests</h3>
+          <p>Expand a request to see its attempts or record a business outcome.</p>
+          <div id="history"></div>
+        </section>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

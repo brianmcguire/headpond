@@ -1,0 +1,11 @@
+services:
+  headpond:
+    build: .
+    init: true
+    ports:
+      - "127.0.0.1:${HEADPOND_PUBLISHED_PORT:-8080}:8080"
+    volumes:
+      - headpond-data:/data
+
+volumes:
+  headpond-data:

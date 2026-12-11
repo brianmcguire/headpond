@@ -1,0 +1,24 @@
+{
+  "revision": "local-provider-v1",
+  "deployments": {
+    "local-text": {
+      "adapter": "openai",
+      "boundary": "private",
+      "endpoint": "http://host.docker.internal:8000/v1/chat/completions",
+      "model": "replace-with-the-served-model-id",
+      "input_usd_per_million": null,
+      "output_usd_per_million": null
+    }
+  },
+  "workflows": {
+    "summarize": {
+      "label": "Summarize",
+      "data_class": "general",
+      "allowed_boundaries": ["private"],
+      "routes": ["local-text"],
+      "max_output_tokens": 256,
+      "validator": "nonempty",
+      "sample": "Summarize this note in one sentence. Inventory is complete and replenishment is scheduled for Friday."
+    }
+  }
+}

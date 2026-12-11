@@ -4,7 +4,31 @@
 
 Headpond is a standalone gateway project for teams that use more than one language model. Applications identify the business workflow they are running, such as extracting invoice fields or drafting an assessment finding. A versioned policy determines which deployments may handle that workflow. The gateway records why it chose a route and connects the cost of every attempt to the result the business accepted.
 
-**Project status.** This is an early design-stage repository. The [environment guide](docs/environment-setup.md) contains a runnable offline scorecard and steps for evaluating routes on an existing gateway. The standalone Headpond runtime and production dashboard are planned.
+**Project status.** The first working preview runs locally. It includes deterministic workflow routing, one validation escalation, SQLite usage and cost records, manual outcome tracking, and a live dashboard. The built-in demo uses synthetic replies and prices. A configurable adapter can send buffered text requests to OpenAI-compatible endpoints.
+
+## Docker quickstart
+
+1. Install Docker with Compose v2, start Docker, and run:
+
+   ```bash
+   git clone https://github.com/brianmcguire/headpond.git
+   cd headpond
+   docker compose up --build --wait
+   ```
+
+2. Open [the local dashboard](http://127.0.0.1:8080) and select **Run demo requests**. The short summary uses the economy deployment. The longer summary crosses the input threshold and uses the simulated hosted route. The invoice stays on private routes and records two attempts because its first reply fails validation. No provider accounts or API keys are needed for this demo.
+3. Expand an invoice run in **Recent requests** to see both attempts, route reasons, tokens, and costs. Select **Accept outcome** to update spend per accepted result. Filter by **Workflow** to isolate its totals.
+4. Try a request from your terminal. The `model` field is the workflow ID. The response `model` identifies the selected upstream model, and `X-Headpond-Run-Id` identifies the recorded run.
+
+   ```bash
+   curl -fsS -i http://127.0.0.1:8080/v1/chat/completions \
+     -H 'Content-Type: application/json' \
+     --data '{"model":"ticket.triage","messages":[{"role":"user","content":"The login page is down after maintenance."}]}'
+   ```
+
+Run `docker compose down` when finished. The named volume retains activity. If port 8080 is busy, run `HEADPOND_PUBLISHED_PORT=8081 docker compose up --build --wait` and use port 8081 in URLs. With Python 3.11 or later, you can alternatively run `python3 -m headpond` from the checkout.
+
+**Optional.** [Connect a real OpenAI-compatible endpoint](docs/environment-setup.md#connect-a-real-endpoint) or [try the OpenClaw skill](docs/openclaw.md). Keep this unauthenticated, single-machine preview on loopback.
 
 ## Why use it
 
@@ -16,7 +40,9 @@ A finance team may be comfortable sending sanitized invoice fields to a hosted m
 | Platform and governance teams | Put deployment allowlists, data boundaries, budgets, and fallback rules in a reviewable policy. Trace each decision to the policy version and model deployment that served it. |
 | FinOps teams | Attribute usage to workflows and compare cost per accepted result, including model calls, classifier overhead, retries, escalations, and material rework. |
 
-## How routing is designed to work
+## How routing works and where it is going
+
+The preview implements the workflow aliases, configured boundaries, deterministic routing, validation, and attempt ledger. The following sequence also describes planned controls for authenticated, multi-tenant deployments.
 
 1. **Identify the workflow.** An authenticated application submits an approved workflow alias such as `invoice.extract`. The alias resolves to a policy under the caller's tenant and application.
 2. **Build the eligible set.** Deterministic rules enforce data classification, provider and region restrictions, model capabilities, and the remaining budget. If no deployment qualifies, return a typed denial or send the work to a review queue.
@@ -28,7 +54,7 @@ A pilot might start with a private economy model for invoice extraction. The app
 
 ## What teams can measure
 
-The dashboard design lets teams compare model mix, token usage, latency, acceptance rate, and cost per accepted result by workflow and policy version. A decision record explains which rule selected or denied a route. The cost view includes retries, fallbacks, and rework, and flags pending outcomes and estimates so teams can see how much evidence supports the comparison.
+The local dashboard shows attempts by deployment, input and output tokens, estimated inference cost, and manually recorded outcomes. Each run shows the policy version, selection reason, boundary, status, latency, and individual attempt costs. Unmetered or unpriced attempts are visible in the coverage counts. Simulated usage and provider usage are viewed separately. Cost per accepted result in the preview covers inference only. The broader pilot can add platform costs, reviewer rework, and an incumbent comparison.
 
 ## How this compares with existing routers
 
