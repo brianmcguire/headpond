@@ -35,7 +35,7 @@ def run():
     with urlopen(BASE, timeout=10) as response:
         assert b"Routing dashboard" in response.read()
     models, _ = call("/v1/models")
-    assert {item["id"] for item in models["data"]} == {"summarize", "ticket.triage", "invoice.extract"}
+    assert {item["id"] for item in models["data"]} == {"summarize", "ticket.triage", "invoice.extract", "headpond.auto"}
     body = {"model": "invoice.extract", "messages": [{"role": "user", "content": "SYNTHETIC-PRIVATE-TEXT"}]}
     call("/v1/chat/completions", body, expected=403, headers={"Origin": "https://cross-origin.invalid"})
     call("/v1/chat/completions", body | {"model": "not-registered"}, expected=404)
@@ -64,6 +64,17 @@ def run():
     assert totals["input_tokens"] == sum(item["input_tokens"] for item in attempts)
     assert "SYNTHETIC-PRIVATE-TEXT" not in json.dumps(dashboard)
     assert call("/api/dashboard?mode=openai")[0]["totals"]["runs"] == 0
+    # Use the memo case so the invoice restart-persistence assertion still tests one accepted run.
+    comparison, _ = call("/api/comparisons", {"workflow": "summarize"})
+    arms = comparison["arms"]
+    assert arms["explicit"]["run_id"] != arms["automatic"]["run_id"]
+    record = call("/api/dashboard?workflow=summarize")[0]["comparisons"][0]
+    assert record["automatic"]["workflow"] == record["expected"] == "summarize"
+    assert record["automatic"]["deployments"] == "private-economy"
+    assert record["explicit"]["deployments"] == "hosted-standard"
+    assert record["automatic"]["cost_nano"] < record["explicit"]["cost_nano"]
+    call("/api/comparisons", {"workflow": "summarize", "text": "unapproved fixture"}, expected=400)
+    call("/v1/chat/completions", body | {"model": "headpond.auto"}, expected=422)
     print("Verified route selection, private escalation, attempt costs, outcome idempotency, and dashboard totals.")
 
 

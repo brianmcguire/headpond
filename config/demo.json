@@ -1,5 +1,5 @@
 {
-  "revision": "demo-v1",
+  "revision": "demo-intake-v2",
   "deployments": {
     "private-economy": {
       "adapter": "demo", "boundary": "private", "model": "demo-economy",
@@ -12,6 +12,18 @@
     "hosted-standard": {
       "adapter": "demo", "boundary": "hosted", "model": "demo-hosted",
       "input_usd_per_million": "2.00", "output_usd_per_million": "8.00"
+    }
+  },
+  "intake": {
+    "examples": {
+      "summarize": ["Summarize this memo in a short paragraph", "Write a brief summary of the meeting notes", "Give me the highlights of this report"],
+      "ticket.triage": ["Triage this support ticket and assign a priority", "The login page is down, classify the incident", "Categorize this outage for the help desk"],
+      "invoice.extract": ["Extract the invoice number, subtotal, tax and total", "Read the amount due from this vendor invoice", "Identify invoice fields and reconcile the tax"]
+    },
+    "comparison_cases": {
+      "summarize": "Summarize the following memo for the operations team. The inventory count is complete. Three stores reported low stock. The warehouse scheduled a Friday shipment, and supervisors will confirm delivery on Monday.",
+      "ticket.triage": "Triage the support ticket: the checkout page is down for every store.",
+      "invoice.extract": "Extract the invoice fields from INV-2045. Subtotal USD 100.00, tax USD 8.00, total USD 108.00."
     }
   },
   "workflows": {

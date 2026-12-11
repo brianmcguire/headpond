@@ -38,6 +38,16 @@ Run `docker compose down` when finished. The named volume retains activity. If p
 
 **Optional.** [Connect a real OpenAI-compatible endpoint](docs/environment-setup.md#connect-a-real-endpoint) or [try the OpenClaw skill](docs/openclaw.md). Keep this unauthenticated, single-machine preview on loopback.
 
+## Let Headpond infer the workflow
+
+Start the Docker quickstart above, select **Infer workflow locally**, enter “Triage this support ticket: checkout is down for all stores,” and select **Send request**. The built-in example classifier runs inside Headpond with no downloads or keys. For API clients, use `"model": "headpond.auto"` in the same chat request. Successful responses include `headpond_workflow`, the serving `model`, and a run ID. Existing explicit workflow requests retain their routing behavior.
+
+The classifier may suggest only a workflow named in the operator’s intake policy. Automatic execution uses private deployments approved for that workflow, including any validation escalation. A long general summary may therefore take a different route when its workflow was inferred. A model cannot grant hosted access by calling an input “general.” An ambiguous request can abstain and ask for an explicit workflow. Operators must verify the network behind every private deployment.
+
+Under **Compare routing**, select a labeled benchmark request and choose **Run both routes**. Headpond sends the same configured text through the existing explicit route and the local intake route. Compare the workflow match, serving deployments, response, validation, dispatch time, tokens, classifier overhead, and total inference cost. Each arm has its own run ID and business outcome. For the built-in long memo, the baseline can use hosted standard and automatic intake uses private economy. The synthetic invoice shows how both routes can cost the same with the embedded classifier. A real local LLM can add time and tokens even when the final deployment is identical.
+
+[Configure a local LLM, tune the examples, and interpret comparisons](docs/local-routing.md)
+
 ## What happens to a request
 
 The inbound API accepts buffered text at `POST /v1/chat/completions`. Put the workflow ID in the request’s `model` field. The gateway loads the deployment catalog and checks workflow boundaries at startup. The standard-library Python runtime implements routing directly and writes to a local SQLite database. It has no LiteLLM dependency.
@@ -89,7 +99,7 @@ Use Headpond when an application already knows the job and a workflow owner can 
 
 A platform team that primarily needs broad provider support, streaming, tenant authentication, quotas, or fleet-wide reliability should evaluate those requirements directly. Headpond’s working preview is a single-machine, unauthenticated, buffered-text gateway. Its configurable upstream adapter supports compatible chat-completion endpoints. The operator is responsible for verifying that a deployment labeled private actually stays within the approved network. Keep the preview bound to loopback.
 
-**Future design work** includes an optional local classifier for ambiguous requests, tenant-specific controls and budgets, and automated comparisons before promoting a policy revision. Today the caller supplies the workflow, the rules are deterministic, and the business outcome is recorded explicitly.
+**Future design work** includes tenant-specific authorization and budgets, calibrated confidence for local LLM decisions, and automated promotion of policy revisions. The preview supports explicit workflow IDs, optional local classification, and operator-triggered paired benchmarks.
 
 ## Bring your own workflow
 

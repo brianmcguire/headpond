@@ -82,3 +82,12 @@ summary span { color: var(--muted); font-size: .82rem; margin-inline-start: 8px;
 @media (prefers-reduced-motion: no-preference) {
   button { transition: filter .15s ease; }
 }
+
+.compare-box { margin-top: 20px; }
+#compare-form { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin: 15px 0; }
+#compare-form[hidden] { display: none; }
+#comparisons table { border-collapse: collapse; width: 100%; table-layout: fixed; margin: 8px 0; }
+#comparisons th, #comparisons td { padding: 6px; text-align: left; overflow-wrap: anywhere; font-size: .9rem; }
+#comparisons thead { background: var(--soft); }
+#comparisons tbody tr + tr { border-top: 1px solid var(--line); }
+#pair-output pre { padding: 10px; background: var(--field); }

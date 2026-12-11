@@ -36,6 +36,13 @@ CREATE TABLE IF NOT EXISTS attempts (
     provider_id TEXT,
     PRIMARY KEY (run_id, number)
 );
+CREATE TABLE IF NOT EXISTS routing_context (
+    run_id TEXT PRIMARY KEY REFERENCES runs(id),
+    strategy TEXT NOT NULL,
+    pair_id TEXT,
+    expected TEXT
+);
+CREATE UNIQUE INDEX IF NOT EXISTS pair_arm ON routing_context(pair_id, strategy);
 CREATE INDEX IF NOT EXISTS runs_workflow_created ON runs (workflow, created_at DESC);
 """
 
@@ -65,15 +72,20 @@ class Ledger:
         finally:
             db.close()
 
-    def begin(self, workflow, revision):
+    def begin_run(self, alias, data_class, mode, revision, strategy, pair=None, expected=None):
         run_id = new_id()
         with self.connection() as db:
             db.execute(
                 """INSERT INTO runs VALUES (?, ?, ?, ?, ?, ?, 'running', NULL)""",
-                (run_id, datetime.now(UTC).isoformat(timespec="milliseconds"), workflow.id, revision,
-                 workflow.data_class, workflow.routes[0].adapter),
+                (run_id, datetime.now(UTC).isoformat(timespec="milliseconds"), alias, revision,
+                 data_class, mode),
             )
+            db.execute("INSERT INTO routing_context VALUES (?, ?, ?, ?)", (run_id, strategy, pair, expected))
         return run_id
+
+    def assign(self, run_id, workflow):
+        with self.connection() as db:
+            db.execute("UPDATE runs SET workflow=?, data_class=? WHERE id=?", (workflow.id, workflow.data_class, run_id))
 
     def attempt(self, run_id, number, deployment, reason):
         with self.connection() as db:
@@ -96,7 +108,7 @@ class Ledger:
                 WHERE run_id=? AND number=?""",
                 (status, latency_ms, usage.input_tokens if usage else None, usage.output_tokens if usage else None,
                  usage.cached_input_tokens if usage else None,
-                 ("simulated" if deployment.adapter == "demo" else "provider_reported") if usage else None,
+                 {"demo": "simulated", "openai": "provider_reported", "embedded": "local_cpu"}[deployment.adapter] if usage else None,
                  usage.cost_nano(deployment) if usage else None, completion.provider_id if completion else None,
                  completion.provider_model if completion else None, run_id, number),
             )
@@ -139,17 +151,46 @@ class Ledger:
                 GROUP BY a.deployment ORDER BY attempts DESC, deployment
             """, args).fetchall()
             history = db.execute(f"""
-                SELECT r.* FROM runs r {where} ORDER BY created_at DESC, id DESC LIMIT 40
+                SELECT r.*, coalesce(c.strategy, 'explicit') AS strategy, c.pair_id FROM runs r
+                LEFT JOIN routing_context c ON c.run_id=r.id {where} ORDER BY created_at DESC, id DESC LIMIT 40
             """, args).fetchall()
             recent_attempts = db.execute(f"""
                 SELECT a.* FROM attempts a JOIN (
                     SELECT id FROM runs r {where} ORDER BY created_at DESC, id DESC LIMIT 40
                 ) recent ON recent.id=a.run_id ORDER BY a.number
             """, args).fetchall()
+            pairs = db.execute("""
+                WITH recent AS (
+                    SELECT c.pair_id, max(r.created_at) AS newest
+                    FROM routing_context c JOIN runs r ON r.id=c.run_id
+                    WHERE c.pair_id IS NOT NULL AND (? IS NULL OR c.expected=?) AND (? IS NULL OR r.mode=?)
+                    GROUP BY c.pair_id ORDER BY newest DESC LIMIT 20
+                )
+                SELECT c.pair_id, c.expected, c.strategy, r.id, r.workflow, r.status, r.outcome,
+                       r.policy_revision, r.created_at, count(a.number) AS calls,
+                       CASE WHEN count(a.cost_nano)=count(a.number) AND count(a.number)>0
+                            THEN sum(a.cost_nano) END AS cost_nano,
+                       CASE WHEN count(a.input_tokens)=count(a.number) AND count(a.number)>0
+                            THEN sum(a.input_tokens+a.output_tokens) END AS tokens,
+                       CASE WHEN count(CASE WHEN a.number>0 THEN 1 END)>0
+                             AND count(CASE WHEN a.number>0 THEN a.cost_nano END)=count(CASE WHEN a.number>0 THEN 1 END)
+                            THEN sum(CASE WHEN a.number>0 THEN a.cost_nano END) END AS execution_cost_nano,
+                       sum(a.latency_ms) AS dispatch_ms,
+                       sum(CASE WHEN a.reason='workflow_classification' THEN a.cost_nano END) AS classifier_cost_nano,
+                       group_concat(CASE WHEN a.number>0 THEN a.deployment END, ', ') AS deployments
+                FROM recent JOIN routing_context c USING(pair_id) JOIN runs r ON r.id=c.run_id
+                LEFT JOIN attempts a ON a.run_id=r.id
+                GROUP BY c.run_id ORDER BY recent.newest DESC, c.pair_id, c.strategy
+            """, (workflow, workflow, mode, mode)).fetchall()
+        comparisons = {}
+        for arm in pairs:
+            pair = comparisons.setdefault(arm["pair_id"], {"id": arm["pair_id"], "expected": arm["expected"]})
+            pair[arm["strategy"]] = dict(arm)
         by_run = {}
         for attempt in recent_attempts:
             by_run.setdefault(attempt["run_id"], []).append(dict(attempt))
         return {
+            "comparisons": list(comparisons.values()),
             "totals": dict(runs) | dict(attempts), "mix": [dict(row) for row in mix],
             "runs": [dict(row) | {"attempts": by_run.get(row["id"], [])} for row in history],
         }

@@ -4,8 +4,12 @@ import json
 import re
 from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
+from typing import TYPE_CHECKING
 from pathlib import Path
 from urllib.parse import urlsplit
+
+if TYPE_CHECKING:
+    from .intake import Intake
 
 IDENTIFIER = re.compile(r"[a-zA-Z0-9][a-zA-Z0-9_.-]{0,79}\Z")
 BOUNDARIES = {"private", "hosted"}
@@ -40,6 +44,8 @@ class Workflow:
 class Policy:
     revision: str
     workflows: dict[str, Workflow]
+
+    intake: "Intake | None" = None
 
     @property
     def demo(self):
@@ -135,4 +141,5 @@ def load_policy(path):
         )
     if not workflows:
         raise ValueError("Configure at least one workflow")
-    return Policy(revision, workflows)
+    from .intake import load_intake
+    return Policy(revision, workflows, load_intake(raw.get("intake"), workflows, deployments))

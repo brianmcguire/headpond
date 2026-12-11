@@ -10,7 +10,8 @@ from urllib.parse import parse_qs, urlsplit
 
 from .ledger import Ledger
 from .policy import load_policy
-from .router import RequestError, route
+from .intake import AUTO
+from .router import RequestError, compare, route
 
 STATIC = Path(__file__).with_name("static")
 ASSETS = {
@@ -96,10 +97,14 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/v1/models":
                 return self.json_reply(200, {"object": "list", "data": [
                     {"id": name, "object": "model", "created": 0, "owned_by": "headpond"}
-                    for name in policy.workflows
+                    for name in [*policy.workflows, *([AUTO] if policy.intake else [])]
                 ]})
             if path == "/api/workflows":
-                return self.json_reply(200, {"revision": policy.revision, "demo": policy.demo, "workflows": [
+                return self.json_reply(200, {"revision": policy.revision, "demo": policy.demo,
+                    "intake": {"id": AUTO, "classifier": policy.intake.classifier.model,
+                               "mode": policy.intake.mode, "cases": list(policy.intake.cases)}
+                              if policy.intake else None,
+                    "workflows": [
                     {"id": item.id, "label": item.label, "data_class": item.data_class,
                      "mode": item.routes[0].adapter, "sample": item.sample}
                     for item in policy.workflows.values()
@@ -111,6 +116,11 @@ class Handler(BaseHTTPRequestHandler):
                 if mode not in ("demo", "openai"):
                     raise RequestError("invalid_mode", "Choose demo or openai.")
                 return self.json_reply(200, ledger.dashboard(workflow, mode))
+        if method == "POST" and path == "/api/comparisons":
+            body = self.read_body()
+            if set(body) != {"workflow"}:
+                raise RequestError("invalid_case", "Supply one configured comparison workflow.")
+            return self.json_reply(200, compare(policy, ledger, body["workflow"]))
         if method == "POST" and path == "/v1/chat/completions":
             run_id, response = route(policy, ledger, self.read_body())
             return self.json_reply(200, response, run_id)

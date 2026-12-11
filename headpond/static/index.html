@@ -41,6 +41,18 @@
       </div>
     </section>
 
+    <section class="panel compare-box" id="comparison-panel" aria-labelledby="compare-title" hidden>
+      <h2 id="compare-title">Compare routing</h2>
+      <p id="compare-help"></p>
+      <form id="compare-form">
+        <label for="case">Benchmark request</label>
+        <select id="case"></select>
+        <button id="compare" class="secondary" type="submit">Run both routes</button>
+      </form>
+      <div id="pair-output" hidden></div>
+      <div id="comparisons"></div>
+    </section>
+
     <section aria-labelledby="activity-title" class="activity">
       <div class="section-top">
         <div>
