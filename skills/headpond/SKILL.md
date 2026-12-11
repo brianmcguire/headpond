@@ -1,19 +1,17 @@
 ---
 name: headpond
-description: Call Headpond when a user explicitly requests local workflow routing for summaries, ticket triage, or invoice extraction. Return the selected model and run ID so the user can trace validation, token use, and cost per accepted result in the gateway dashboard.
+description: Use when a user asks OpenClaw to route a text request through Headpond. Apply the team’s workflow rules and return the selected model and a run ID for reviewing token use, cost, and outcomes in the dashboard.
 homepage: https://github.com/brianmcguire/headpond
 metadata: {"openclaw":{"requires":{"bins":["python3"]}}}
 ---
 
 # Headpond
 
-An invoice, a support ticket, and a long memo land in the same app. The finance team needs fields that reconcile. Support needs a category and priority. The memo needs a readable summary. Headpond lets the app name the job and lets the team responsible for that job decide which models may do it.
+Headpond is an open-source gateway that routes language model requests according to the work a user wants to do and the rules their organization sets for that work. An application can name the workflow, or Headpond can infer it locally from the request. Users can ask for what they need without having to choose a model for every task.
 
-Headpond is an open-source, standalone model gateway. Each workflow has a versioned policy that names eligible deployments, sets an output-token limit, and defines how to check the reply. In the local demo, a short summary goes to an economy model. A longer summary can go directly to a hosted model. A restricted invoice can use either of two private deployments. You can change these rules without changing the workflow ID in your application.
+Teams decide which models each workflow may use, where its data may be processed, how much output it can generate, and how to check the result. They can change those rules as business needs evolve while applications keep using the same workflow IDs.
 
-Follow the invoice through one run. The first model returns the invoice number and leaves out the amounts. Headpond records the failed check and sends the request to the second approved private model. Its reply contains a $100 subtotal, $8 tax, and a $108 total. The arithmetic passes. A reviewer can now accept or reject the result. Both attempts count toward the cost of delivering that one invoice.
-
-The dashboard joins those decisions in one place. Developers can trace a run from request to model. Workflow owners can see which outputs pass validation and which are accepted. Finance teams can compare the inference cost of producing accepted work, including failed attempts. The built-in demo uses synthetic replies and prices. Measuring customer savings requires a comparable baseline and real acceptance decisions.
+The dashboard shows which model handled each attempt, why it was selected, how many tokens it used, and its estimated cost. Teams can compare routing approaches on the same request and record whether the result was accepted. That gives them a way to judge whether a lower-cost route still delivers work people can use.
 
 ## Use Headpond from OpenClaw
 
@@ -26,7 +24,7 @@ This skill connects OpenClaw to the gateway running on the same machine. It chec
 
 ### How it compares
 
-LiteLLM offers multi-provider routing, fallbacks and a configurable Auto Router. Portkey offers conditional routing and retry policies. Headpond’s specific focus is a workflow owner’s decision about usable work. One local run links the approved route, the checks on each reply, and an explicit acceptance decision to the inference spent. Compare approaches on the same invoices, acceptance criteria, and review effort. The preview uses deterministic rules and one optional validation escalation. The gateway also supports optional local intent classification and matched benchmark runs in its dashboard. Tenant budgets are future work. [Detailed comparison and pilot methodology](https://github.com/brianmcguire/headpond#how-this-compares-with-existing-routers)
+LiteLLM offers multi-provider routing, fallbacks and a configurable Auto Router. Portkey offers conditional routing and retry policies. Headpond’s specific focus is a workflow owner’s decision about usable work. One local run links the approved route, the checks on each reply, and an explicit acceptance decision to the inference spent. Compare approaches using the same requests and acceptance criteria, and account for review effort. The preview uses deterministic rules and one optional validation escalation. The gateway also supports optional local intent classification and matched benchmark runs in its dashboard. Tenant budgets are future work. [Detailed comparison and pilot methodology](https://github.com/brianmcguire/headpond#how-this-compares-with-existing-routers)
 
 [Watch the narrated demo](https://youtu.be/XUVMM-t6N-U) · [Implementation guide](https://github.com/brianmcguire/headpond/blob/main/docs/environment-setup.md) · [Integration guide and licenses](https://github.com/brianmcguire/headpond/blob/main/docs/openclaw.md)
 

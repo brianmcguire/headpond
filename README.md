@@ -1,14 +1,12 @@
 # Headpond
 
-**Route language models by business workflow and measure the cost of an accepted result.**
+**Route requests by workflow. See what it costs to deliver a usable result.**
 
-An invoice, a support ticket, and a long memo land in the same app. The finance team needs fields that reconcile. Support needs a category and priority. The memo needs a readable summary. Headpond lets the app name the job and lets the team responsible for that job decide which models may do it.
+Headpond is an open-source gateway that routes language model requests according to the work a user wants to do and the rules their organization sets for that work. An application can name the workflow, or Headpond can infer it locally from the request. Users can ask for what they need without having to choose a model for every task.
 
-Headpond is an open-source, standalone model gateway. Each workflow has a versioned policy that names eligible deployments, sets an output-token limit, and defines how to check the reply. In the local demo, a short summary goes to an economy model. A longer summary can go directly to a hosted model. A restricted invoice can use either of two private deployments. You can change these rules without changing the workflow ID in your application.
+Teams decide which models each workflow may use, where its data may be processed, how much output it can generate, and how to check the result. They can change those rules as business needs evolve while applications keep using the same workflow IDs.
 
-Follow the invoice through one run. The first model returns the invoice number and leaves out the amounts. Headpond records the failed check and sends the request to the second approved private model. Its reply contains a $100 subtotal, $8 tax, and a $108 total. The arithmetic passes. A reviewer can now accept or reject the result. Both attempts count toward the cost of delivering that one invoice.
-
-The dashboard joins those decisions in one place. Developers can trace a run from request to model. Workflow owners can see which outputs pass validation and which are accepted. Finance teams can compare the inference cost of producing accepted work, including failed attempts. The built-in demo uses synthetic replies and prices. Measuring customer savings requires a comparable baseline and real acceptance decisions.
+The dashboard shows which model handled each attempt, why it was selected, how many tokens it used, and its estimated cost. Teams can compare routing approaches on the same request and record whether the result was accepted. That gives them a way to judge whether a lower-cost route still delivers work people can use.
 
 [![Headpond demo. Which model gets the job?](docs/media/headpond-youtube-thumbnail.jpg)](https://youtu.be/XUVMM-t6N-U)
 

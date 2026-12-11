@@ -8,7 +8,7 @@ Headpond runs as a Docker service. ClawHub can distribute a skill that teaches O
 2. Install the [Headpond skill from ClawHub](https://clawhub.ai/brianmcguire/skills/headpond).
 
    ```bash
-   openclaw skills install @brianmcguire/headpond --version 1.0.1
+   openclaw skills install @brianmcguire/headpond --version 1.0.2
    openclaw skills info headpond
    ```
 
