@@ -1,12 +1,12 @@
 # Headpond
 
-**Understand token spend and cost per accepted result across business workflows.**
+Headpond is an open-source, standalone gateway for LLM tokenomics. It helps teams answer a practical question across business workflows. **What does it cost to get a result the team can use?**
 
-Headpond is an open-source gateway for LLM tokenomics. It helps teams see how many tokens each business workflow uses, what those tokens cost, and how often the work produces a result the team accepts.
+An application can name the workflow, or Headpond can infer it locally from the request. Each workflow has a versioned policy that specifies which models can handle the data, how many output tokens they can return, and what checks the response must pass. Teams can change those rules while their applications keep using the same workflow ID.
 
-Applications can name the workflow, or Headpond can infer it locally from the request. Each team decides which models may handle the data, how much output they may generate, and what checks a response must pass. Users can ask for what they need while the application keeps a stable workflow ID as models and policies change.
+In the local demo, a routine request can go to a lower-cost model, while restricted data stays on approved private deployments. If the first response leaves out required information, Headpond records the failed check and can retry on another approved model. A reviewer can then accept or reject the result. Both attempts count toward the cost of completing the work.
 
-The dashboard records input and output tokens, estimated inference cost, and validation results for each attempt, including retries and local model classification. Teams can run the same request through two routing approaches, review both outputs, and compare cost per accepted result across a workflow. That helps them decide where a lower-cost model is good enough and where additional model spend is worthwhile.
+The dashboard shows the model, input and output tokens, estimated inference cost, and validation result for each attempt. To compare routing strategies, teams can run the same requests through both routes and review the outputs against the same acceptance criteria. **Cost per accepted result** is the total estimated inference spend across all attempts, including retries, divided by the number of accepted results. The built-in demo illustrates the calculation with synthetic responses and prices. A customer pilot can measure savings using its own rates, comparable requests, and actual acceptance decisions.
 
 ## Watch the demo
 
