@@ -1,12 +1,12 @@
 # Headpond
 
-**Route requests by workflow. See what it costs to deliver a usable result.**
+**Understand token spend and cost per accepted result across business workflows.**
 
-Headpond is an open-source gateway that routes language model requests according to the work a user wants to do and the rules their organization sets for that work. An application can name the workflow, or Headpond can infer it locally from the request. Users can ask for what they need without having to choose a model for every task.
+Headpond is an open-source gateway for LLM tokenomics. It helps teams see how many tokens each business workflow uses, what those tokens cost, and how often the work produces a result the team accepts.
 
-Teams decide which models each workflow may use, where its data may be processed, how much output it can generate, and how to check the result. They can change those rules as business needs evolve while applications keep using the same workflow IDs.
+Applications can name the workflow, or Headpond can infer it locally from the request. Each team decides which models may handle the data, how much output they may generate, and what checks a response must pass. Users can ask for what they need while the application keeps a stable workflow ID as models and policies change.
 
-The dashboard shows which model handled each attempt, why it was selected, how many tokens it used, and its estimated cost. Teams can compare routing approaches on the same request and record whether the result was accepted. That gives them a way to judge whether a lower-cost route still delivers work people can use.
+The dashboard records input and output tokens, estimated inference cost, and validation results for each attempt, including retries and local model classification. Teams can run the same request through two routing approaches, review both outputs, and compare cost per accepted result across a workflow. That helps them decide where a lower-cost model is good enough and where additional model spend is worthwhile.
 
 [![Headpond demo. Which model gets the job?](docs/media/headpond-youtube-thumbnail.jpg)](https://youtu.be/XUVMM-t6N-U)
 
