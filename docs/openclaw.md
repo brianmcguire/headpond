@@ -5,13 +5,20 @@ Headpond runs as a Docker service. ClawHub can distribute a skill that teaches O
 ## Try the skill locally
 
 1. Complete the [Docker quickstart](../README.md#docker-quickstart) on the same machine as the OpenClaw process. The preview listens on host loopback. An OpenClaw process inside a separate container or a remote gateway has its own loopback address.
-2. Copy the `skills/headpond` folder into the `skills` directory of the target OpenClaw workspace. Start a new session, then run `openclaw skills list` and check that Headpond is available to that agent. [OpenClaw skill locations](https://docs.openclaw.ai/tools/skills)
+2. Install the [Headpond skill from ClawHub](https://clawhub.ai/brianmcguire/skills/headpond).
+
+   ```bash
+   openclaw skills install @brianmcguire/headpond --version 1.0.0
+   openclaw skills info headpond
+   ```
+
+   For development from source, copy `skills/headpond` into the `skills` directory of the target OpenClaw workspace. Start a new session after installing. [OpenClaw skill locations](https://docs.openclaw.ai/tools/skills)
 3. Ask the agent, “Run the Headpond smoke test. I authorize one synthetic request.” Match the returned run ID with the `ticket.triage` entry in Headpond. With the demo policy, the selected model is `demo-economy` and the result is an incident at high priority.
 4. Restrict use to requests you intend to send through the gateway. The built-in fixture makes no provider calls. A configured hosted deployment can transmit input and incur charges.
 
-## Publish the skill to ClawHub
+## Publish an update to ClawHub
 
-After testing from OpenClaw, a maintainer can sign in with the ClawHub CLI and publish the skill folder from the repository root. The slug below is a proposal. Confirm it is available for your owner before publishing.
+After testing from OpenClaw, a maintainer can sign in with the ClawHub CLI and publish the skill folder from the repository root. The public package is published under `@brianmcguire/headpond`.
 
 ```bash
 clawhub login
