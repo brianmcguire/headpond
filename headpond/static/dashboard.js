@@ -82,7 +82,7 @@ function updateTotals(totals) {
   byId("metrics").replaceChildren(
     metric("Requests", number.format(totals.runs)),
     metric("Input + output tokens", tokens(total)),
-    metric(byId("mode-filter").value === "demo" ? "Simulated spend" : "Estimated spend", dollars(totals.cost_nano)),
+    metric(knownCost ? "Estimated inference spend" : "Spend on priced attempts", dollars(totals.cost_nano)),
     metric("Accepted outcomes", number.format(totals.accepted)),
     metric("Spend / accepted so far", dollars(knownCost && totals.accepted ? totals.cost_nano / totals.accepted : null)),
   );
@@ -110,8 +110,9 @@ function renderMix(mix, attempts) {
 function attemptRow(attempt) {
   const detail = node("div", undefined, "attempt");
   detail.append(node("strong", (attempt.number === 0 ? "Classifier · " : attempt.number + ". ") + attempt.deployment + " · " + attempt.model));
-  const amount = attempt.usage_source ? tokens(attempt.input_tokens) + " in / " +
-    tokens(attempt.output_tokens) + " out" : "Usage unavailable";
+  const sources = { simulated: "Simulated", provider_reported: "Provider reported", local_cpu: "Local CPU" };
+  const amount = attempt.usage_source ? sources[attempt.usage_source] + " · " + tokens(attempt.input_tokens) +
+    " in / " + tokens(attempt.output_tokens) + " out" : "Usage unavailable";
   const cached = attempt.cached_input_tokens === null ? "" : " · " + tokens(attempt.cached_input_tokens) + " cached in";
   const latency = attempt.latency_ms === null ? "—" : attempt.latency_ms + " ms";
   detail.append(node("small", reasonLabels[attempt.reason] + " · " + attempt.boundary + " · " +
@@ -343,7 +344,7 @@ async function start() {
       byId("workflow").add(new Option("Infer workflow locally", intake.id));
       byId("comparison-panel").hidden = false;
       byId("compare-help").textContent = "Run the same configured sample twice, once with its known workflow and once using " +
-        intake.classifier + ". Both responses are shown for review. Configured providers may incur costs.";
+        intake.classifier + ". Automatic intake stays private. The explicit baseline may use its configured hosted route. Both responses are shown for review.";
       for (const id of intake.cases) byId("case").add(new Option(id, id));
       byId("compare-form").hidden = !intake.cases.length;
       byId("compare-form").addEventListener("submit", runComparison);
@@ -358,7 +359,7 @@ async function start() {
     fillPrompt();
     setBusy(false);
     announce(body.demo
-      ? "Demo usage and prices are simulated. Activity is stored on this machine."
+      ? "Execution deployments are simulated. Each classifier attempt identifies its own usage source."
       : "Provider requests may incur charges. Estimated spend uses configured token prices.");
     await refresh();
   } catch (error) {
