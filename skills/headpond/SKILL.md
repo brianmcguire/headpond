@@ -1,17 +1,17 @@
 ---
 name: headpond
-description: Headpond helps teams manage LLM tokenomics across business workflows. Use it when someone asks OpenClaw to route a request through Headpond and trace the selected model, token use, estimated cost, and outcome.
+description: Open-source gateway for LLM tokenomics. Route requests by business workflow, track token use across all attempts, and compare estimated cost per accepted result.
 homepage: https://github.com/brianmcguire/headpond
 metadata: {"openclaw":{"requires":{"bins":["python3"]}}}
 ---
 
 # Headpond
 
-Headpond is an open-source gateway for LLM tokenomics. It helps teams see how many tokens each business workflow uses, what those tokens cost, and how often the work produces a result the team accepts.
+Headpond is an open-source, standalone gateway for LLM tokenomics. It helps teams measure what it costs to produce a result they accept across business workflows.
 
-Applications can name the workflow, or Headpond can infer it locally from the request. Each team decides which models may handle the data, how much output they may generate, and what checks a response must pass. Users can ask for what they need while the application keeps a stable workflow ID as models and policies change.
+An application can name the workflow, or Headpond can infer it locally from the request. Each workflow has a versioned policy that defines which models can handle the data, how much output they can generate, and which checks a response must pass.
 
-The dashboard records input and output tokens, estimated inference cost, and validation results for each attempt, including retries and local model classification. Teams can run the same request through two routing approaches, review both outputs, and compare cost per accepted result across a workflow. That helps them decide where a lower-cost model is good enough and where additional model spend is worthwhile.
+The dashboard tracks input and output tokens and estimated inference spend across attempts, including retries and local model classification. A reviewer or business application records whether the result was accepted. **Cost per accepted result** is the workflow’s total estimated inference spend across all attempts divided by its number of accepted results. Teams can compare routes by running the same requests through each and applying the same acceptance criteria.
 
 ## Use Headpond from OpenClaw
 
