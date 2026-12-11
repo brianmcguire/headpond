@@ -1,6 +1,6 @@
 ---
 name: headpond
-description: Use when a user asks OpenClaw to route text through Headpond. Support LLM tokenomics by returning the selected model and a run ID to trace token use, estimated cost, and business outcomes by workflow.
+description: Headpond helps teams manage LLM tokenomics across business workflows. Use it when someone asks OpenClaw to route a request through Headpond and trace the selected model, token use, estimated cost, and outcome.
 homepage: https://github.com/brianmcguire/headpond
 metadata: {"openclaw":{"requires":{"bins":["python3"]}}}
 ---
@@ -26,7 +26,7 @@ This skill connects OpenClaw to the gateway running on the same machine. It chec
 
 LiteLLM offers multi-provider routing, fallbacks and a configurable Auto Router. Portkey offers conditional routing and retry policies. Headpond’s specific focus is a workflow owner’s decision about usable work. One local run links the approved route, the checks on each reply, and an explicit acceptance decision to the inference spent. Compare approaches using the same requests and acceptance criteria, and account for review effort. The preview uses deterministic rules and one optional validation escalation. The gateway also supports optional local intent classification and matched benchmark runs in its dashboard. Tenant budgets are future work. [Detailed comparison and pilot methodology](https://github.com/brianmcguire/headpond#how-this-compares-with-existing-routers)
 
-[Watch the narrated demo](https://youtu.be/XUVMM-t6N-U) · [Implementation guide](https://github.com/brianmcguire/headpond/blob/main/docs/environment-setup.md) · [Integration guide and licenses](https://github.com/brianmcguire/headpond/blob/main/docs/openclaw.md)
+[Watch the narrated demo](https://github.com/brianmcguire/headpond#watch-the-demo) · [Implementation guide](https://github.com/brianmcguire/headpond/blob/main/docs/environment-setup.md) · [Integration guide and licenses](https://github.com/brianmcguire/headpond/blob/main/docs/openclaw.md)
 
 ## Agent instructions
 

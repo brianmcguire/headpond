@@ -8,9 +8,11 @@ Applications can name the workflow, or Headpond can infer it locally from the re
 
 The dashboard records input and output tokens, estimated inference cost, and validation results for each attempt, including retries and local model classification. Teams can run the same request through two routing approaches, review both outputs, and compare cost per accepted result across a workflow. That helps them decide where a lower-cost model is good enough and where additional model spend is worthwhile.
 
-[![Headpond demo. Which model gets the job?](docs/media/headpond-youtube-thumbnail.jpg)](https://youtu.be/XUVMM-t6N-U)
+## Watch the demo
 
-[Watch the two-minute walkthrough on YouTube](https://youtu.be/XUVMM-t6N-U) · [Download the MP4 and English captions](https://github.com/brianmcguire/headpond/releases/tag/headpond-demo-v1) · [Install the OpenClaw skill](https://clawhub.ai/brianmcguire/skills/headpond)
+[![Headpond LLM tokenomics. What did the result cost?](docs/media/headpond-youtube-thumbnail.jpg)](https://youtu.be/S5v2CVljuOM)
+
+[Watch the tokenomics walkthrough on YouTube](https://youtu.be/S5v2CVljuOM) · [Download the MP4 and English captions](https://github.com/brianmcguire/headpond/releases/tag/headpond-tokenomics-v2) · [Install the OpenClaw skill](https://clawhub.ai/brianmcguire/skills/headpond)
 
 ## Docker quickstart
 
