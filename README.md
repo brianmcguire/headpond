@@ -1,10 +1,18 @@
 # Headpond
 
-**Open-source model routing for business workflows.**
+**Route language models by business workflow and measure the cost of an accepted result.**
 
-Headpond is a standalone gateway project for teams that use more than one language model. Applications identify the business workflow they are running, such as extracting invoice fields or drafting an assessment finding. A versioned policy determines which deployments may handle that workflow. The gateway records why it chose a route and connects the cost of every attempt to the result the business accepted.
+An invoice, a support ticket, and a long memo land in the same app. The finance team needs fields that reconcile. Support needs a category and priority. The memo needs a readable summary. Headpond lets the app name the job and lets the team responsible for that job decide which models may do it.
 
-**Project status.** The first working preview runs locally. It includes deterministic workflow routing, one validation escalation, SQLite usage and cost records, manual outcome tracking, and a live dashboard. The built-in demo uses synthetic replies and prices. A configurable adapter can send buffered text requests to OpenAI-compatible endpoints.
+Headpond is an open-source, standalone model gateway. Each workflow has a versioned policy that names eligible deployments, sets an output-token limit, and defines how to check the reply. In the local demo, a short summary goes to an economy model. A longer summary can go directly to a hosted model. A restricted invoice can use either of two private deployments. You can change these rules without changing the workflow ID in your application.
+
+Follow the invoice through one run. The first model returns the invoice number and leaves out the amounts. Headpond records the failed check and sends the request to the second approved private model. Its reply contains a $100 subtotal, $8 tax, and a $108 total. The arithmetic passes. A reviewer can now accept or reject the result. Both attempts count toward the cost of delivering that one invoice.
+
+The dashboard joins those decisions in one place. Developers can trace a run from request to model. Workflow owners can see which outputs pass validation and which are accepted. Finance teams can compare the inference cost of producing accepted work, including failed attempts. The built-in demo uses synthetic replies and prices. Measuring customer savings requires a comparable baseline and real acceptance decisions.
+
+[![Headpond demo. Which model gets the job?](docs/media/headpond-youtube-thumbnail.jpg)](https://youtu.be/XUVMM-t6N-U)
+
+[Watch the two-minute walkthrough on YouTube](https://youtu.be/XUVMM-t6N-U) · [Download the MP4 and English captions](https://github.com/brianmcguire/headpond/releases/tag/headpond-demo-v1) · [Install the OpenClaw skill](https://clawhub.ai/brianmcguire/skills/headpond)
 
 ## Docker quickstart
 
@@ -30,31 +38,41 @@ Run `docker compose down` when finished. The named volume retains activity. If p
 
 **Optional.** [Connect a real OpenAI-compatible endpoint](docs/environment-setup.md#connect-a-real-endpoint) or [try the OpenClaw skill](docs/openclaw.md). Keep this unauthenticated, single-machine preview on loopback.
 
-## Why use it
+## What happens to a request
 
-A finance team may be comfortable sending sanitized invoice fields to a hosted model, while raw invoices must stay on a private deployment. A reviewer may accept a routine draft from a small model and require a higher-quality route when evidence is incomplete. Those are different business decisions even when both requests consist of text.
+The inbound API accepts buffered text at `POST /v1/chat/completions`. Put the workflow ID in the request’s `model` field. The gateway loads the deployment catalog and checks workflow boundaries at startup. The standard-library Python runtime implements routing directly and writes to a local SQLite database. It has no LiteLLM dependency.
 
-| For | What Headpond is designed to provide |
+| Demo workflow | First routing decision | What qualifies as a valid reply |
+| --- | --- | --- |
+| `summarize` | Below 180 characters of combined message content, start on private economy. At 180 or more, go directly to hosted standard. | A completed, nonempty text reply. Human review can assess usefulness and factual accuracy. |
+| `ticket.triage` | Start on private economy. A failed output check can escalate once to private standard. | JSON with an allowed category and priority. The local fixture returns a high-priority incident. |
+| `invoice.extract` | Start on private economy. Both eligible deployments are private. | A nonempty invoice ID, numeric subtotal, tax and total, and amounts that reconcile. A separate acceptance decision captures business use. |
+
+Once Headpond starts a run, it records the policy revision and gives the run an ID. Each dispatch records a reason such as `workflow_default`, `input_threshold`, or `validation_escalation`. A threshold can select the second deployment immediately. An upstream timeout or HTTP failure ends the run with a provider error, since the first call may already have incurred cost. A successful response includes the serving model and an `X-Headpond-Run-Id` header. Its usage describes the final attempt. Open the run in the dashboard for the complete accounting. [Demo policy](config/demo.json) · [Routing implementation](headpond/router.py)
+
+## What the dashboard tells you
+
+| Question | Where to look |
 | --- | --- |
-| Workflow owners | Define what an acceptable result looks like. See whether a model change improves cost without breaching the workflow's quality or latency thresholds. |
-| Platform and governance teams | Put deployment allowlists, data boundaries, budgets, and fallback rules in a reviewable policy. Trace each decision to the policy version and model deployment that served it. |
-| FinOps teams | Attribute usage to workflows and compare cost per accepted result, including model calls, classifier overhead, retries, escalations, and material rework. |
+| Which models did this workflow actually use? | Filter by workflow and usage mode. **Attempts by deployment** includes additional calls made after a failed validation. |
+| Why did this invoice take two calls? | Expand the run under **Recent requests**. Inspect the policy revision, deployment, boundary, selection reason, latency, validation status, tokens, and cost of each attempt. |
+| How much inference did accepted work consume? | **Spend / accepted so far** divides the cost of every attempt in the filtered population by the number of runs explicitly accepted. Failed attempts, rejected work, and work awaiting review still contribute spend. |
+| How complete is that number? | The dashboard reports metered and priced attempt counts. The unit-cost metric is unavailable if any attempt lacks pricing or no result has been accepted. Keep simulated and provider-reported usage in separate comparisons. |
 
-## How routing works and where it is going
+For each metered attempt, estimated USD equals `(input tokens × input rate + output tokens × output rate) / 1,000,000`. Rates are configured per deployment in USD per million tokens. Cached input is a subset of input and currently uses the same input rate. The ledger stores routing and usage metadata, including the rates used, and omits message bodies and generated text. A configured upstream still receives the messages it processes.
 
-The preview implements the workflow aliases, configured boundaries, deterministic routing, validation, and attempt ledger. The following sequence also describes planned controls for authenticated, multi-tenant deployments.
+In the recorded invoice example, two attempts use **104 simulated tokens** and **$0.0005566** of estimated inference. Accepting the invoice gives that same dollar amount per accepted result when the view is filtered to this single invoice run. It describes this fixture and its configured rates. A vendor bill, reviewer time, and the cost of operating the gateway require separate measurements.
 
-1. **Identify the workflow.** An authenticated application submits an approved workflow alias such as `invoice.extract`. The alias resolves to a policy under the caller's tenant and application.
-2. **Build the eligible set.** Deterministic rules enforce data classification, provider and region restrictions, model capabilities, and the remaining budget. If no deployment qualifies, return a typed denial or send the work to a review queue.
-3. **Choose an eligible route.** Apply a versioned rule for known request types. An optional local classifier can suggest a tier or abstain for ambiguous requests. Its suggestion stays within the policy's eligible set.
-4. **Validate and record the attempts.** Check the output against the workflow's validator. Any retry or escalation must pass policy and the remaining budget again. Record route reasons, deployment versions, latency, tokens, and cost provenance for each attempt.
-5. **Join the decision to the outcome.** The workflow's authoritative application reports whether the result was accepted, rejected, or still pending. Compare quality and all-in cost against the incumbent route on comparable work.
+## How to test whether routing saves money
 
-A pilot might start with a private economy model for invoice extraction. The application validates required fields and reconciles totals. A failed validation can trigger one approved escalation or manual review. A cloud model is eligible only for the data classifications, regions, and purposes the policy permits.
+Pick a repeatable workflow and agree on an acceptance rule before changing the route. For invoice extraction, a reviewer might compare the extracted amounts with the source invoice and confirm that the result can be posted. The built-in arithmetic check alone cannot establish that the source was read correctly.
 
-## What teams can measure
+1. Run the incumbent route and candidate workflow on the same approved, representative inputs. Use the same evaluation window, acceptance rule, and review coverage.
+2. Record submissions, accepted results, all attempts, estimated inference spend, and time spent correcting outputs. Compare acceptance rates and latency alongside cost. Investigate unknown usage before reporting savings.
+3. For each route, divide total cost by accepted results. Include platform expense and reviewer rework if reporting all-in savings. Compute the percentage reduction as `100 × (baseline unit cost − candidate unit cost) / baseline unit cost` when the baseline is positive and both routes have accepted results.
+4. Use the smaller model for that workflow only if it meets the agreed quality, privacy, and latency requirements. A cheaper first call can still produce a more expensive accepted invoice.
 
-The local dashboard shows attempts by deployment, input and output tokens, estimated inference cost, and manually recorded outcomes. Each run shows the policy version, selection reason, boundary, status, latency, and individual attempt costs. Unmetered or unpriced attempts are visible in the coverage counts. Simulated usage and provider usage are viewed separately. Cost per accepted result in the preview covers inference only. The broader pilot can add platform costs, reviewer rework, and an incumbent comparison.
+The offline scorecard works through an illustrative 1,000-request comparison. Two routes each produce 970 accepted results. With inference, platform, and rework combined, the incumbent costs $340 and the workflow route costs $265, about 22% less per accepted result in that example. The dashboard itself reports inference estimates. [Run the scorecard and inspect its assumptions](docs/environment-setup.md#1-run-the-offline-scorecard)
 
 ## How this compares with existing routers
 
@@ -64,9 +82,21 @@ The local dashboard shows attempts by deployment, input and output tokens, estim
 | **vLLM Semantic Router** | Policy recipes, local decision models, private and cloud routes, spend budgets, route records, shadow dispatch, and evaluation tools. [Project](https://github.com/vllm-project/semantic-router) · [v0.5 release](https://vllm-project.github.io/2026/12/02/v0.5-vllm-sr-ariadne-release.html) |
 | **Portkey** | Conditional routing on request metadata and configuration, with configurable retries and fallbacks. [Conditional routing](https://portkey.ai/docs/product/ai-gateway/conditional-routing) · [Fallbacks](https://portkey.ai/docs/product/ai-gateway/fallbacks) |
 
-Headpond's proposed distinction is **one portable workflow contract connected to a business outcome and a release decision**. The contract states which controls must hold, which application confirms acceptance, and what evidence a new route must produce. Teams should be able to run the same checks on two runtimes and carry the contract and evidence with them when they switch. A candidate route can cost less per token and still fail because it raises rework, misses the quality floor, or cannot enforce a required data boundary.
 
-This is a design goal. A customer pilot should compare it with the incumbent on the same workflow, approved model pool, data boundaries, and measurement window.
+### Where Headpond fits
+
+Use Headpond when an application already knows the job and a workflow owner can define a meaningful output check. The application sends a stable business ID, the team controls the eligible deployments, and an operator can inspect one record connecting every attempt to an explicit outcome. The practical comparison is what it takes to answer “How much did we spend to produce an invoice that someone could use?” on your own traffic. Other gateways can support customer-built workflows and outcome instrumentation as well.
+
+A platform team that primarily needs broad provider support, streaming, tenant authentication, quotas, or fleet-wide reliability should evaluate those requirements directly. Headpond’s working preview is a single-machine, unauthenticated, buffered-text gateway. Its configurable upstream adapter supports compatible chat-completion endpoints. The operator is responsible for verifying that a deployment labeled private actually stays within the approved network. Keep the preview bound to loopback.
+
+**Future design work** includes an optional local classifier for ambiguous requests, tenant-specific controls and budgets, and automated comparisons before promoting a policy revision. Today the caller supplies the workflow, the rules are deterministic, and the business outcome is recorded explicitly.
+
+## Bring your own workflow
+
+1. Start with a copy of the example policy. Give the workflow a stable ID and a revision that identifies the change.
+2. Define one or two deployments, their actual model IDs, verified boundaries, and input and output prices. Choose a supported validator and an output-token ceiling. A character threshold is optional for a two-route workflow.
+3. Mount the policy, supply any required upstream credential through its configured environment variable, and restart the preview with a separate ledger. Send an approved sample and inspect its run before sending additional traffic. The environment guide includes the Docker command, endpoint format, and platform-specific networking details. [Connect a real endpoint](docs/environment-setup.md#connect-a-real-endpoint)
+4. Use the dashboard to record the outcome or have the reviewing application call `PUT /api/runs/<run-id>/outcome` with `{"status":"accepted"}` or `{"status":"rejected"}`. Keep review and routing responsibilities distinct when integrating an agent.
 
 ## Start with one workflow
 
