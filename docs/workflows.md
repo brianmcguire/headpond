@@ -2,6 +2,10 @@
 
 **Edit the JSON policy on the machine running Headpond.** The default is [config/demo.json](../config/demo.json). This guide creates `config/team.local.json` and selects it with `HEADPOND_CONFIG`. The dashboard lets you test the loaded policy and review results. The application or OpenClaw supplies the task and text.
 
+![A caller names a workflow or asks for local matching. A match goes through policy and validation. An uncertain match returns 422. Each attempted call contributes to workflow spend.](media/routing.png)
+
+### Map a business decision to a policy
+
 | Decision | Where it lives | Example |
 | --- | --- | --- |
 | What work does the business need? | A key under `workflows` | `project.brief` |
@@ -80,6 +84,15 @@ Try the following inputs with **Send request**.
 
 **See your change take effect.** In `config/team.local.json`, change `complexity_characters` from 120 to 50 and `revision` from `team-v1` to `team-v2`. Stop the process with Ctrl+C and rerun the same Python or Docker start command. Reload the dashboard. The first request now goes directly to `demo-standard`. The client still sends `project.brief`. Restore 120 and bump the revision again if you want the original behavior.
 
+The first sample contains 68 characters. Here are the results for that exact text at the example rates.
+
+| Threshold | Selected route | Input + output tokens | Estimated inference cost |
+| --- | --- | ---: | ---: |
+| 120 characters | `fast` → `demo-economy` | 20 + 8 | $0.0000352 |
+| 50 characters | `standard` → `demo-standard` | 20 + 8 | $0.0001560 |
+
+Token use stayed flat. The model rates changed. If a reviewer accepts both runs, their combined spend of $0.0001912 divided by two accepted results gives $0.0000956 per accepted result. If only one is accepted, that figure becomes $0.0001912. Filter to these two runs using a fresh ledger and the project brief workflow to reproduce the calculation. These are simulated costs.
+
 ## 3. Connect an application
 
 For a button such as **Create project brief**, map the action to a fixed workflow ID in your backend. For an open text box, send `headpond.auto` and include what the user wants done. A document alone may give the classifier too little context. Extract plain text from files in the caller before sending it.
@@ -126,6 +139,34 @@ The request's `model` names the job. The response's `model` names the serving LL
 **Using OpenClaw?** Follow the [current-session instructions](openclaw.md#use-the-skill-in-chat) to list the same IDs, send the same text, and get a run ID from chat.
 
 ## 4. Add your own business use case
+
+Start with a decision the business owner can describe. These are examples of policies you could configure. Only the two IDs in the team file are loaded by that example.
+
+| Business need | Example ID | Routing decision | Acceptance check |
+| --- | --- | --- | --- |
+| Internal communications | `comms.draft` | Start with a lower-cost deployment | Editor confirms dates and instructions |
+| Executive reporting | `project.brief` | Use the second model for longer inputs | Sponsor confirms risks and next steps |
+| Confidential review | `legal.review` | Restrict every route to verified private endpoints | Reviewer checks assertions against the source |
+| Software development | `release.notes` | Send approved change descriptions to a designated model | Maintainer confirms each change shipped |
+| Research | `research.digest` | Route long source text to a suitable approved model | Analyst checks claims and citations |
+
+For a new action, add an entry to the existing `workflows` object, keeping the other entries. This example reuses the two private deployments from the team policy.
+
+```json
+{
+  "operations.handover": {
+    "label": "Shift handover",
+    "data_class": "restricted",
+    "allowed_boundaries": ["private"],
+    "routes": ["fast", "standard"],
+    "max_output_tokens": 300,
+    "validator": "nonempty",
+    "sample": "Prepare a shift handover. Stock count is done. The next shift must verify deliveries."
+  }
+}
+```
+
+With this entry, the application can send `operations.handover` directly. For free text, add the same key to the existing `intake.examples` object as described in step 6. The classifier selects a job. The job's policy selects a deployment.
 
 1. Identify a recurring action and its acceptance rule. For example, the owner of a project brief may require a correct launch date, named risks and an owner for each next step. Put the task instructions in your application prompt. The policy's `sample` only supplies example input for the dashboard.
 2. Duplicate a workflow entry under a unique key such as `operations.handover`. Change its label and sample. Keep `headpond.auto` reserved. Use letters, digits, underscores, periods or hyphens, starting with a letter or digit, up to 80 characters.

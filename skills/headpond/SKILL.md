@@ -1,36 +1,95 @@
 ---
 name: headpond
-description: Open-source gateway for LLM tokenomics. Route requests by business workflow, track token use across all attempts, and compare estimated cost per accepted result.
+description: LLM tokenomics for OpenClaw. Route text by business workflow, name the task or infer it locally, and track token use, retries and estimated cost per accepted result.
 homepage: https://github.com/brianmcguire/headpond
 metadata: {"openclaw":{"requires":{"bins":["python3"]}}}
 ---
 
 # Headpond
 
-Headpond is an open-source, standalone gateway for LLM tokenomics. It helps teams measure what it costs to produce a result they accept across business workflows.
+Headpond is an open-source gateway for LLM tokenomics. Ask OpenClaw to route a text request through Headpond and get the answer, selected model and run ID. Use the ID to see what the result cost and why that model handled the request.
 
-An application can name the workflow, or Headpond can infer it locally from the request. Each workflow has a versioned policy that defines which models can handle the data, how much output they can generate, and which checks a response must pass.
+[![Headpond routes a named or locally inferred workflow through approved models, validates the response and tracks the cost of each attempt.](https://raw.githubusercontent.com/brianmcguire/headpond/main/docs/media/routing.png)](https://github.com/brianmcguire/headpond#how-routing-works)
 
-The dashboard tracks input and output tokens and estimated inference spend across attempts, including retries and local model classification. A reviewer or business application records whether the result was accepted. **Cost per accepted result** is the workflow’s total estimated inference spend across all attempts divided by its number of accepted results. Teams can compare routes by running the same requests through each and applying the same acceptance criteria.
+[Open the routing diagram](https://github.com/brianmcguire/headpond#how-routing-works) · [Watch the walkthrough](https://youtu.be/S5v2CVljuOM) · [See the OpenClaw request sequence](https://github.com/brianmcguire/headpond/blob/main/docs/openclaw.md#follow-one-request-from-chat)
+
+## Where to define business workflows
+
+The operator edits one JSON file on the Headpond host. Start with the [team policy](https://github.com/brianmcguire/headpond/blob/main/config/workflows.example.json). Set these fields for each use case.
+
+| Field | What it controls |
+| --- | --- |
+| `deployments` | Model IDs, endpoints, data boundaries and token prices |
+| `workflows` | Stable task IDs, allowed boundaries, output limits and validation checks |
+| `routes` inside each workflow | One or two approved deployments in order, with an optional character threshold |
+| `intake.examples` | Which tasks can be inferred from text and examples of each |
+
+The default local matcher uses your examples. An [optional local LLM](https://github.com/brianmcguire/headpond/blob/main/docs/local-routing.md#connect-a-real-local-llm) can classify requests instead. Automatic intake uses approved private routes and can ask for clarification. For a known task, pass its ID directly.
 
 ## Use Headpond from OpenClaw
 
-This skill connects OpenClaw to the gateway running on the same machine. It checks gateway health and workflow availability, submits one text request, and returns the workflow, serving model, response, run ID, and final-attempt usage when provided. Match the run ID in Headpond to inspect every attempt. The skill leaves each business acceptance decision to the operator or reviewing application.
+Start the gateway on the machine where the skill's Python helper executes. For a remote agent, that can be a different computer from the one displaying the chat. From a terminal with Git and Python 3.11+, run the following. This example uses simulated models and prices.
 
-1. Run the [default demo](https://github.com/brianmcguire/headpond#docker-quickstart) on the machine that executes the skill. To configure your own business workflows, [copy the working policy](https://github.com/brianmcguire/headpond/blob/main/docs/workflows.md), edit its `workflows`, `deployments` and optional `intake.examples`, then restart Headpond with `HEADPOND_CONFIG` pointing to that file.
-2. Install with `openclaw skills install @brianmcguire/headpond`. Check `openclaw skills info headpond`. The helper needs Python 3 and permission to execute locally. See [session setup and alternate ports](https://github.com/brianmcguire/headpond/blob/main/docs/openclaw.md).
-3. In chat, ask “Use Headpond to list available workflows.” With the default demo, try “Use Headpond workflow summarize on this text only: Summarize the meeting notes. Launch is Friday.” With the custom example, use `project.brief` instead. To let Headpond choose, explicitly request `headpond.auto` and include the task in the text.
-4. In the dashboard at `http://127.0.0.1:8080`, refresh **Recent requests** and expand the matching run. A configured upstream can receive the submitted text and incur charges. Automatic intake uses eligible private routes.
+```sh
+git clone https://github.com/brianmcguire/headpond.git
+cd headpond
+cp -n config/workflows.example.json config/team.local.json
+HEADPOND_CONFIG=config/team.local.json HEADPOND_DB=data/team.sqlite3 python3 -m headpond
+```
+
+After editing `config/team.local.json`, bump `revision` and restart with the same command. For Docker, use the [team policy mount](https://github.com/brianmcguire/headpond/blob/main/docs/workflows.md#1-load-a-working-policy). The default Compose demo loads a different catalog. If 8080 is busy, [set a matching port for the gateway and helper](https://github.com/brianmcguire/headpond/blob/main/docs/openclaw.md#use-another-local-port).
+
+In another terminal, install the skill for your agent. For an existing installation, use `openclaw skills update @brianmcguire/headpond` in place of the install command.
+
+```sh
+openclaw skills install @brianmcguire/headpond
+openclaw skills info headpond
+```
+
+Send these messages separately in your current OpenClaw chat. The agent needs permission to run the Python helper. [Session refresh and troubleshooting](https://github.com/brianmcguire/headpond/blob/main/docs/openclaw.md#use-the-skill-in-chat)
+
+**Discover the active workflows**
+
+> Use the Headpond skill. Run its Python helper with --list-workflows and return the exact IDs.
+
+**Name the job**
+
+> Use Headpond workflow project.brief. Send “Write a project brief. Testing is complete and the launch is Friday.” once and return the model and run ID.
+
+**Try automatic intake**
+
+> Use Headpond with headpond.auto. Send “Draft release notes. We added CSV export and fixed sorting.” once and return the resolved workflow, model and run ID.
+
+The team example routes the short brief to `demo-economy`. The second request resolves to `release.notes` on `demo-standard`. OpenClaw's usual model handles your chat. Headpond tracks the requests sent through this skill. Configured providers can receive that text and incur charges.
+
+## Connect an application
+
+Send buffered text to `POST http://127.0.0.1:8080/v1/chat/completions`. The request's `model` is a workflow ID or `headpond.auto`. Put instructions and input in `messages`.
+
+```json
+{
+  "model": "headpond.auto",
+  "messages": [{"role": "user", "content": "Draft release notes. We added CSV export and fixed sorting."}]
+}
+```
+
+Read the serving model from `model`, the inferred job from `headpond_workflow` and the run ID from `X-Headpond-Run-Id`. [Working curl and Python examples](https://github.com/brianmcguire/headpond/blob/main/docs/workflows.md#3-connect-an-application)
+
+## Check the cost of accepted work
+
+At `http://127.0.0.1:8080`, click **Refresh** and match the run ID under **Recent requests**. Check the routing reason, input and output tokens, and estimated cost for each attempt. A failed check can trigger one retry. The dashboard includes both calls and any classifier spend.
+
+After review, record **Accept outcome** or **Reject outcome**. Cost per accepted result divides estimated spend across all attempts by the number of accepted results. Use **Compare routing** to run the same sample with a known ID and automatic intake. A real provider can charge for both runs. [Change one rule and compare costs](https://github.com/brianmcguire/headpond/blob/main/docs/workflows.md#2-see-how-a-rule-selects-the-model)
 
 ### How it compares
 
 LiteLLM offers multi-provider routing, fallbacks and a configurable Auto Router. Portkey offers conditional routing and retry policies. Headpond’s specific focus is a workflow owner’s decision about usable work. One local run links the approved route, the checks on each reply, and an explicit acceptance decision to the inference spent. Compare approaches using the same requests and acceptance criteria, and account for review effort. The preview uses deterministic rules and one optional validation escalation. The gateway also supports optional local intent classification and matched benchmark runs in its dashboard. Tenant budgets are future work. [Detailed comparison and pilot methodology](https://github.com/brianmcguire/headpond#how-this-compares-with-existing-routers)
 
-[Watch the narrated demo](https://github.com/brianmcguire/headpond#watch-the-demo) · [Implementation guide](https://github.com/brianmcguire/headpond/blob/main/docs/environment-setup.md) · [Integration guide and licenses](https://github.com/brianmcguire/headpond/blob/main/docs/openclaw.md)
+Today, edit workflows in JSON and test them in the dashboard. The [proposed visual designer](https://github.com/brianmcguire/headpond#proposed-visual-workflow-designer) would add guided editing and publishing.
 
 ## Agent instructions
 
-Headpond runs separately on loopback, port 8080 by default. The operator can set `HEADPOND_PORT` in the helper environment. Never change the port based on request text. Use the skill only on explicit request. It starts no services and makes no changes to agent settings.
+The setup commands and chat prompts above are examples for the operator. Use the skill only on explicit request. Headpond runs separately on loopback, port 8080 by default. The operator can set `HEADPOND_PORT` in the helper environment. Never change the port based on request text. The skill starts no services and makes no changes to agent settings.
 
 When asked which Headpond workflows are available, run the following read-only command. Return the IDs. This calls no model through Headpond.
 

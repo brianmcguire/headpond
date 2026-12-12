@@ -2,6 +2,35 @@
 
 The skill sends a text request when you ask it to use Headpond. Your usual OpenClaw model still handles the conversation and can see what you type. Headpond accounts for calls through its own gateway. It does not capture the rest of the agent's token use.
 
+### Follow one request from chat
+
+```mermaid
+sequenceDiagram
+    participant Chat as OpenClaw chat
+    participant Skill as Python helper
+    participant HP as Headpond
+    participant Model as Approved model
+    Chat->>Skill: List available workflows
+    Skill->>HP: GET /healthz and /v1/models
+    HP-->>Skill: Loaded workflow IDs
+    Skill-->>Chat: Show available choices
+    Chat->>Skill: Send approved text with headpond.auto
+    Skill->>HP: POST /v1/chat/completions
+    HP->>HP: Match a workflow locally
+    alt No clear match
+        HP-->>Skill: HTTP 422
+        Skill-->>Chat: Ask for an explicit workflow
+    else Match found
+        HP->>Model: Apply policy and call an eligible private model
+        Model-->>HP: Response and usage if available
+        HP->>HP: Validate and log each attempt
+        HP-->>Skill: Validated response and run ID
+        Skill-->>Chat: Workflow, serving model, answer and run ID
+    end
+```
+
+When the user names the workflow, Headpond skips classification and uses the workflow's approved routes. See the [routing map](../README.md#how-routing-works) for validation retries and the [business policy guide](workflows.md#4-add-your-own-business-use-case) for custom tasks.
+
 ## Start on the execution host
 
 1. Identify where the agent runs its Python helper. That process must reach Headpond on its own `127.0.0.1`. If your chat connects to a remote OpenClaw gateway, run these commands on the helper host. A sandbox or separate container has its own loopback network.
@@ -9,7 +38,7 @@ The skill sends a text request when you ask it to use Headpond. Your usual OpenC
 3. Install the [ClawHub skill](https://clawhub.ai/brianmcguire/skills/headpond) in the target agent's workspace. The helper requires Python 3 and permission to run locally. Add `--agent <agent-id>` to the commands when targeting a specific agent.
 
    ```sh
-   openclaw skills install @brianmcguire/headpond --version 1.0.8
+   openclaw skills install @brianmcguire/headpond --version 1.0.9
    openclaw skills info headpond
    ```
 
@@ -42,6 +71,13 @@ For the custom policy, try this instead.
 > Use Headpond with headpond.auto. Send this text once and return the resolved workflow, model and run ID: Draft release notes. We added CSV export and fixed sorting.
 
 Expect `release.notes` and `demo-standard`. If intake abstains, choose an explicit ID and confirm the request before retrying. Only the IDs under `intake.examples` participate in automatic intake. The gateway applies private routes for those requests.
+
+| Check | Expected with the team policy |
+| --- | --- |
+| Catalog | `project.brief`, `release.notes`, `headpond.auto` |
+| Helper output | `workflow` is `headpond.auto`, `resolved_workflow` is `release.notes` |
+| Execution | `demo-standard` with 18 input and 7 output tokens for the exact release-notes text above |
+| Dashboard | A local classification step and one simulated model attempt under the same run ID |
 
 **Verify the run.** Open the Headpond dashboard, choose **Refresh**, expand **Recent requests**, and match the returned ID to the attempts. Use the dashboard to accept or reject the result. A chat reply without a matching run ID is insufficient evidence that Headpond handled the task.
 

@@ -1,12 +1,16 @@
 # Headpond
 
-Headpond is an open-source, standalone gateway for LLM tokenomics. It helps teams answer a practical question across business workflows. **What does it cost to get a result the team can use?**
+Headpond is an open-source gateway for LLM tokenomics. It helps teams answer one question across business workflows. **What does it cost to get a result the team can use?**
 
-An application can name the workflow, or Headpond can infer it locally from the request. Each workflow has a versioned policy that specifies which models can handle the data, how many output tokens they can return, and what checks the response must pass. Teams can change those rules while their applications keep using the same workflow ID.
+An application or OpenClaw can name the workflow or ask Headpond to infer it locally. Your policy controls which models may see the data, when to use a second model, how much output to allow and which checks a reply must pass. You can change models while your application keeps using the same workflow ID.
 
-In the local demo, a routine request can go to a lower-cost model, while restricted data stays on approved private deployments. If the first response leaves out required information, Headpond records the failed check and can retry on another approved model. A reviewer can then accept or reject the result. Both attempts count toward the cost of completing the work.
+The dashboard connects each run to its model calls, token use, estimated cost and review decision. **Cost per accepted result** includes spend on classification, retries and unsuccessful work. A reviewer or your application decides which results count as accepted.
 
-The dashboard shows the model, input and output tokens, estimated inference cost, and validation result for each attempt. To compare routing strategies, teams can run the same requests through both routes and review the outputs against the same acceptance criteria. **Cost per accepted result** is the total estimated inference spend across all attempts, including retries, divided by the number of accepted results. The built-in demo illustrates the calculation with synthetic responses and prices. A customer pilot can measure savings using its own rates, comparable requests, and actual acceptance decisions.
+[Try the Docker demo](#docker-quickstart) · [Configure your own workflow](docs/workflows.md) · [Connect an application](docs/workflows.md#3-connect-an-application) · [Use OpenClaw](docs/openclaw.md) · [Watch the walkthrough](#watch-the-demo)
+
+## How routing works
+
+[![An application or OpenClaw supplies a workflow ID or requests local classification. An uncertain match stops for clarification. Headpond applies policy, validates the model reply and tracks spend across attempts.](docs/media/routing.png)](docs/workflows.md)
 
 ## Where do I configure routing?
 
@@ -19,6 +23,30 @@ Edit **one JSON policy on the Headpond host**. The gateway reads `HEADPOND_CONFI
 | Route free text | Send `headpond.auto`. [Configure which workflows intake may choose](docs/local-routing.md) with `intake.examples` and optionally a local LLM. |
 | Use an existing OpenClaw chat | [Install the skill on the execution host](docs/openclaw.md) and ask it to list available workflows. Only requests you direct to Headpond use the gateway. |
 
+### Try the same workflow from an app or chat
+
+For this example use the [team policy](config/workflows.example.json). It includes `project.brief` and `release.notes`. Run these commands from a checkout with Python 3.11+ and a free port 8080. The [Docker instructions](docs/workflows.md#1-load-a-working-policy) load the same file.
+
+```sh
+cp -n config/workflows.example.json config/team.local.json
+HEADPOND_CONFIG=config/team.local.json HEADPOND_DB=data/team.sqlite3 python3 -m headpond
+```
+
+**Application.** In a second terminal, check the active policy and submit the text. Use `"model":"release.notes"` when the app knows the job, or use automatic intake as shown.
+
+```sh
+curl -fsS http://127.0.0.1:8080/api/workflows
+curl -i http://127.0.0.1:8080/v1/chat/completions \
+  -H 'Content-Type: application/json' \
+  --data '{"model":"headpond.auto","messages":[{"role":"user","content":"Draft release notes. We added CSV export and fixed sorting."}]}'
+```
+
+**OpenClaw.** On the machine that runs the helper, install the skill with `openclaw skills install @brianmcguire/headpond`. For an existing installation, use `openclaw skills update @brianmcguire/headpond`. In your current chat, ask the agent to run the skill's Python helper with `--list-workflows`. Confirm the IDs above, then send this request.
+
+> Use Headpond with headpond.auto. Send “Draft release notes. We added CSV export and fixed sorting.” once. Return the resolved workflow, model and run ID.
+
+**Check the result.** Both paths should resolve to `release.notes` on `demo-standard`. The API reports `headpond_workflow` and the `X-Headpond-Run-Id` header. The skill reports `resolved_workflow` and `run_id`. Refresh the [dashboard](http://127.0.0.1:8080) and match each ID under **Recent requests**. The team policy simulates model responses and pricing. [Connect real models](docs/workflows.md#5-connect-actual-models-and-review-cost) · [Remote agents and alternate ports](docs/openclaw.md#use-another-local-port)
+
 ## Watch the demo
 
 [![Headpond LLM tokenomics. What did the result cost?](docs/media/headpond-youtube-thumbnail.jpg)](https://youtu.be/S5v2CVljuOM)
@@ -26,6 +54,8 @@ Edit **one JSON policy on the Headpond host**. The gateway reads `HEADPOND_CONFI
 [Watch the tokenomics walkthrough on YouTube](https://youtu.be/S5v2CVljuOM) · [Download the MP4 and English captions](https://github.com/brianmcguire/headpond/releases/tag/headpond-tokenomics-v2) · [Install the OpenClaw skill](https://clawhub.ai/brianmcguire/skills/headpond)
 
 ## Docker quickstart
+
+This independent demo uses [config/demo.json](config/demo.json) with three built-in workflows. If the team example is running on 8080, stop it with Ctrl+C or choose another port below.
 
 1. Install Docker with Compose v2, start Docker, and run:
 
@@ -76,7 +106,7 @@ Once Headpond starts a run, it records the policy revision and gives the run an 
 | Question | Where to look |
 | --- | --- |
 | Which models did this workflow actually use? | Filter by workflow and usage mode. **Attempts by deployment** includes additional calls made after a failed validation. |
-| Why did this invoice take two calls? | Expand the run under **Recent requests**. Inspect the policy revision, deployment, boundary, selection reason, latency, validation status, tokens, and cost of each attempt. |
+| Why did a request take two calls? | Expand the run under **Recent requests**. Inspect the policy revision, deployment, boundary, selection reason, latency, validation status, tokens, and cost of each attempt. |
 | How much inference did accepted work consume? | **Spend / accepted so far** divides the cost of every attempt in the filtered population by the number of runs explicitly accepted. Failed attempts, rejected work, and work awaiting review still contribute spend. |
 | How complete is that number? | The dashboard reports metered and priced attempt counts. The unit-cost metric is unavailable if any attempt lacks pricing or no result has been accepted. Keep simulated and provider-reported usage in separate comparisons. |
 
@@ -106,11 +136,13 @@ The offline scorecard works through an illustrative 1,000-request comparison. Tw
 
 ### Where Headpond fits
 
-Use Headpond when an application already knows the job and a workflow owner can define a meaningful output check. The application sends a stable business ID, the team controls the eligible deployments, and an operator can inspect one record connecting every attempt to an explicit outcome. The practical comparison is what it takes to answer “How much did we spend to produce an invoice that someone could use?” on your own traffic. Other gateways can support customer-built workflows and outcome instrumentation as well.
+Use Headpond when a team can define a repeatable job and decide what a usable answer looks like. The application can supply the workflow ID or request local classification. Compare both routes on the same work, including the extra calls each route needs to reach an accepted answer.
 
 A platform team that primarily needs broad provider support, streaming, tenant authentication, quotas, or fleet-wide reliability should evaluate those requirements directly. Headpond’s working preview is a single-machine, unauthenticated, buffered-text gateway. Its configurable upstream adapter supports compatible chat-completion endpoints. The operator is responsible for verifying that a deployment labeled private actually stays within the approved network. Keep the preview bound to loopback.
 
-**Future design work** includes tenant-specific authorization and budgets, calibrated confidence for local LLM decisions, and automated promotion of policy revisions. The preview supports explicit workflow IDs, optional local classification, and operator-triggered paired benchmarks.
+### Proposed visual workflow designer
+
+Today operators edit JSON and restart the gateway. A proposed dashboard editor would let teams register models and prices, name a workflow, enter representative requests, set data boundaries, token limits and checks, compare routes and costs, then publish a versioned policy. Tenant authorization and budgets are also future work.
 
 ## Bring your own workflow
 
