@@ -1,0 +1,50 @@
+{
+  "revision": "team-v1",
+  "deployments": {
+    "fast": {
+      "adapter": "demo",
+      "boundary": "private",
+      "model": "demo-economy",
+      "input_usd_per_million": "0.80",
+      "output_usd_per_million": "2.40"
+    },
+    "standard": {
+      "adapter": "demo",
+      "boundary": "private",
+      "model": "demo-standard",
+      "input_usd_per_million": "3.00",
+      "output_usd_per_million": "12.00"
+    }
+  },
+  "workflows": {
+    "project.brief": {
+      "label": "Project brief",
+      "data_class": "restricted",
+      "allowed_boundaries": ["private"],
+      "routes": ["fast", "standard"],
+      "complexity_characters": 120,
+      "max_output_tokens": 256,
+      "validator": "nonempty",
+      "sample": "Write a project brief. Testing is complete and the launch is Friday."
+    },
+    "release.notes": {
+      "label": "Release notes",
+      "data_class": "general",
+      "allowed_boundaries": ["private"],
+      "routes": ["standard"],
+      "max_output_tokens": 512,
+      "validator": "nonempty",
+      "sample": "Draft release notes. We added CSV export and fixed sorting."
+    }
+  },
+  "intake": {
+    "examples": {
+      "project.brief": ["Write a project brief", "Summarize project status and risks for leadership"],
+      "release.notes": ["Draft release notes", "Describe new features and bug fixes for customers"]
+    },
+    "comparison_cases": {
+      "project.brief": "Prepare a project brief for leadership. The pilot passed its final checks. Two teams will join next week and training begins on Monday.",
+      "release.notes": "Write release notes for customers. Search results now support date filters."
+    }
+  }
+}

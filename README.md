@@ -8,6 +8,17 @@ In the local demo, a routine request can go to a lower-cost model, while restric
 
 The dashboard shows the model, input and output tokens, estimated inference cost, and validation result for each attempt. To compare routing strategies, teams can run the same requests through both routes and review the outputs against the same acceptance criteria. **Cost per accepted result** is the total estimated inference spend across all attempts, including retries, divided by the number of accepted results. The built-in demo illustrates the calculation with synthetic responses and prices. A customer pilot can measure savings using its own rates, comparable requests, and actual acceptance decisions.
 
+## Where do I configure routing?
+
+Edit **one JSON policy on the Headpond host**. The gateway reads `HEADPOND_CONFIG` at startup and defaults to [config/demo.json](config/demo.json). Use the dashboard to try the loaded rules and review outcomes.
+
+| To do this | Start here |
+| --- | --- |
+| Define a workflow and choose its models | [Copy a working policy and change a route](docs/workflows.md). Set `deployments` to the model endpoints and `workflows` to the business rules. |
+| Connect an application | [Send a request from your backend](docs/workflows.md#3-connect-an-application). Pass the workflow ID in `model` and task instructions plus source text in `messages`. |
+| Route free text | Send `headpond.auto`. [Configure which workflows intake may choose](docs/local-routing.md) with `intake.examples` and optionally a local LLM. |
+| Use an existing OpenClaw chat | [Install the skill on the execution host](docs/openclaw.md) and ask it to list available workflows. Only requests you direct to Headpond use the gateway. |
+
 ## Watch the demo
 
 [![Headpond LLM tokenomics. What did the result cost?](docs/media/headpond-youtube-thumbnail.jpg)](https://youtu.be/S5v2CVljuOM)
@@ -103,10 +114,7 @@ A platform team that primarily needs broad provider support, streaming, tenant a
 
 ## Bring your own workflow
 
-1. Start with a copy of the example policy. Give the workflow a stable ID and a revision that identifies the change.
-2. Define one or two deployments, their actual model IDs, verified boundaries, and input and output prices. Choose a supported validator and an output-token ceiling. A character threshold is optional for a two-route workflow.
-3. Mount the policy, supply any required upstream credential through its configured environment variable, and restart the preview with a separate ledger. Send an approved sample and inspect its run before sending additional traffic. The environment guide includes the Docker command, endpoint format, and platform-specific networking details. [Connect a real endpoint](docs/environment-setup.md#connect-a-real-endpoint)
-4. Use the dashboard to record the outcome or have the reviewing application call `PUT /api/runs/<run-id>/outcome` with `{"status":"accepted"}` or `{"status":"rejected"}`. Keep review and routing responsibilities distinct when integrating an agent.
+[Follow the end-to-end workflow guide](docs/workflows.md) to load [config/workflows.example.json](config/workflows.example.json), change the routing threshold, send the same input again, and verify the model changed. The guide also covers real model endpoints, retries, and recording acceptance from your application.
 
 ## Start with one workflow
 

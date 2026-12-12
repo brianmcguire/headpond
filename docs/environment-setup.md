@@ -1,6 +1,6 @@
 # Implementing Headpond in an environment
 
-Start with the [local Docker quickstart](../README.md#docker-quickstart) to try the working preview. The controlled-pilot steps below take one workflow from an offline scorecard through a gateway-backed comparison and production planning.
+To configure Headpond, [start with the working JSON policy and application walkthrough](workflows.md). For chat, see [OpenClaw setup](openclaw.md). The numbered sections below cover broader pilot planning. The sample YAML contract in section 3 illustrates business requirements. Headpond loads JSON from `HEADPOND_CONFIG`.
 
 ## Connect a real endpoint
 

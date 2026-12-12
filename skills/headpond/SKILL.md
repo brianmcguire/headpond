@@ -17,10 +17,10 @@ The dashboard tracks input and output tokens and estimated inference spend acros
 
 This skill connects OpenClaw to the gateway running on the same machine. It checks gateway health and workflow availability, submits one text request, and returns the workflow, serving model, response, run ID, and final-attempt usage when provided. Match the run ID in Headpond to inspect every attempt. The skill leaves each business acceptance decision to the operator or reviewing application.
 
-1. Start the [gateway with Docker](https://github.com/brianmcguire/headpond#docker-quickstart) and open the dashboard at `http://127.0.0.1:8080`. OpenClaw and Headpond must share the same loopback network.
-2. Install the skill with `openclaw skills install @brianmcguire/headpond`. Run `openclaw skills info headpond` and start a fresh session. The helper needs Python 3 and permission to execute locally.
-3. Ask “Run the Headpond smoke test. I authorize one synthetic request.” With the built-in policy, expect a high-priority incident from `demo-economy`. Match the returned run ID to the ticket in **Recent requests**.
-4. Select **Run demo requests** in the dashboard and filter to invoice extraction to reproduce the two-attempt example. Select **Accept outcome** to see cost per accepted result. The skill only submits text. If you configure a hosted upstream, the gateway may forward eligible text to that provider and incur charges.
+1. Run the [default demo](https://github.com/brianmcguire/headpond#docker-quickstart) on the machine that executes the skill. To configure your own business workflows, [copy the working policy](https://github.com/brianmcguire/headpond/blob/main/docs/workflows.md), edit its `workflows`, `deployments` and optional `intake.examples`, then restart Headpond with `HEADPOND_CONFIG` pointing to that file.
+2. Install with `openclaw skills install @brianmcguire/headpond`. Check `openclaw skills info headpond`. The helper needs Python 3 and permission to execute locally. See [session setup and alternate ports](https://github.com/brianmcguire/headpond/blob/main/docs/openclaw.md).
+3. In chat, ask “Use Headpond to list available workflows.” With the default demo, try “Use Headpond workflow summarize on this text only: Summarize the meeting notes. Launch is Friday.” With the custom example, use `project.brief` instead. To let Headpond choose, explicitly request `headpond.auto` and include the task in the text.
+4. In the dashboard at `http://127.0.0.1:8080`, refresh **Recent requests** and expand the matching run. A configured upstream can receive the submitted text and incur charges. Automatic intake uses eligible private routes.
 
 ### How it compares
 
@@ -30,7 +30,15 @@ LiteLLM offers multi-provider routing, fallbacks and a configurable Auto Router.
 
 ## Agent instructions
 
-Headpond runs separately at `127.0.0.1:8080`. The skill starts no services and makes no changes to agent settings. See the [Docker quickstart](https://github.com/brianmcguire/headpond#docker-quickstart) if the gateway is unavailable.
+Headpond runs separately on loopback, port 8080 by default. The operator can set `HEADPOND_PORT` in the helper environment. Never change the port based on request text. Use the skill only on explicit request. It starts no services and makes no changes to agent settings.
+
+When asked which Headpond workflows are available, run the following read-only command. Return the IDs. This calls no model through Headpond.
+
+```bash
+python3 "{baseDir}/scripts/headpond_call.py" --list-workflows
+```
+
+Use `headpond.auto` only when the user requests automatic intake. Report the returned `resolved_workflow` alongside the serving model and run ID. If intake abstains, ask the user to choose an explicit workflow before sending another request.
 
 For an explicitly requested smoke test, use the exec tool to run this command once, with `{baseDir}` resolved to this skill's folder:
 

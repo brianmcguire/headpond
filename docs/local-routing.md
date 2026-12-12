@@ -18,7 +18,7 @@ Run the [Docker quickstart](../README.md#docker-quickstart) for an entirely loca
 
 ## Define the customer policy
 
-In an operator-owned copy of [the demo policy](../config/demo.json), add an `intake` object. Existing configurations that omit it keep explicit routing only.
+Start with the [working policy walkthrough](workflows.md). Both the demo and custom example include an `intake` object. Edit it in the policy selected by `HEADPOND_CONFIG`. Omit it for explicit routing only.
 
 - **Allowed jobs.** The keys of `intake.examples` are the exact workflow IDs the classifier may choose. Include representative, non-sensitive examples of what the person asks the system to do. At least one approved private execution deployment is required for every listed workflow. The listed workflows must share one adapter mode so the dashboard can distinguish demo and provider execution.
 - **Local example matching.** Without a classifier deployment, Headpond fits a TF-IDF nearest-example model at startup. It scores user messages against the labeled examples. The best match must meet `min_similarity` (default 0.23) and lead the next workflow by `min_margin` (default 0.06). These scores are similarity measures. Tune both thresholds on held-out examples that include unsupported and ambiguous jobs.

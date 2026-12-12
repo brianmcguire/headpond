@@ -1,20 +1,76 @@
-# Use Headpond with OpenClaw
+# Use Headpond from an OpenClaw session
 
-Headpond runs as a Docker service. ClawHub can distribute a skill that teaches OpenClaw how to call it. The repository includes an [optional skill](../skills/headpond/SKILL.md) for explicit text workflow requests. The skill makes no changes to OpenClaw's default model and starts no services. Its helper requires Python 3 and an OpenClaw execution policy that permits the helper to run.
+The skill sends a text request when you ask it to use Headpond. Your usual OpenClaw model still handles the conversation and can see what you type. Headpond accounts for calls through its own gateway. It does not capture the rest of the agent's token use.
 
-## Try the skill locally
+## Start on the execution host
 
-1. Complete the [Docker quickstart](../README.md#docker-quickstart) on the same machine as the OpenClaw process. The preview listens on host loopback. An OpenClaw process inside a separate container or a remote gateway has its own loopback address.
-2. Install the [Headpond skill from ClawHub](https://clawhub.ai/brianmcguire/skills/headpond).
+1. Identify where the agent runs its Python helper. That process must reach Headpond on its own `127.0.0.1`. If your chat connects to a remote OpenClaw gateway, run these commands on the helper host. A sandbox or separate container has its own loopback network.
+2. Choose the [default Docker demo](../README.md#docker-quickstart) or [configure your own workflows](workflows.md#1-load-a-working-policy). The latter uses `config/team.local.json` and includes `project.brief` and `release.notes`. Both support `headpond.auto`. Run `curl -fsS http://127.0.0.1:8080/api/workflows` from the helper environment to confirm the revision and task IDs.
+3. Install the [ClawHub skill](https://clawhub.ai/brianmcguire/skills/headpond) in the target agent's workspace. The helper requires Python 3 and permission to run locally. Add `--agent <agent-id>` to the commands when targeting a specific agent.
 
-   ```bash
-   openclaw skills install @brianmcguire/headpond --version 1.0.7
+   ```sh
+   openclaw skills install @brianmcguire/headpond --version 1.0.8
    openclaw skills info headpond
    ```
 
-   For development from source, copy `skills/headpond` into the `skills` directory of the target OpenClaw workspace. Start a new session after installing. [OpenClaw skill locations](https://docs.openclaw.ai/tools/skills)
-3. Ask the agent, “Run the Headpond smoke test. I authorize one synthetic request.” Match the returned run ID with the `ticket.triage` entry in Headpond. With the demo policy, the selected model is `demo-economy` and the result is an incident at high priority.
-4. Restrict use to requests you intend to send through the gateway. The built-in fixture makes no provider calls. A configured hosted deployment can transmit input and incur charges.
+   For a previous ClawHub install, run `openclaw skills update @brianmcguire/headpond` instead of installing again. For a source checkout, install `openclaw skills install ./skills/headpond` from the repo root. Check that the intended skill is eligible for the agent and its execution policy permits the helper.
+
+## Use the skill in chat
+
+In your current chat, send each prompt as a separate message. Ordinary workspace skill changes become available after discovery on the next agent turn. If your session uses a pinned skill library revision, refresh that selection or attach the skill to this session. If the skill is missing, check the agent, workspace and allowlist with `openclaw skills info headpond` before trying a fresh session. [OpenClaw session refresh](https://docs.openclaw.ai/tools/skills#snapshots-and-refresh) · [Managed library commands](https://docs.openclaw.ai/cli/skills)
+
+**Check the live catalog first.**
+
+> Read the Headpond skill instructions. Use exec to run its Python helper with --list-workflows. Return the exact JSON from the helper. If it fails, show the error. Do not guess from the examples.
+
+This reads the local catalog without calling an execution model through Headpond. Compare the IDs with `curl -fsS http://127.0.0.1:8080/v1/models`. Use a workflow that is present.
+
+If your model prints a command, invents IDs, or tries to run a `headpond` executable, give it the exact helper path. Use the folder containing the installed `SKILL.md` in place of `/path/to/headpond` below. If execution is denied, check the agent's permission to run this helper with the workspace administrator.
+
+> Call the exec tool once. Run `python3 /path/to/headpond/scripts/headpond_call.py --list-workflows` and reply with the exact output.
+
+**Choose an explicit workflow.** For the default demo, try the following.
+
+> Use Headpond workflow summarize. Send only this text once and return the answer, model and run ID: Summarize the meeting notes. Launch is Friday.
+
+For the custom policy, try this instead.
+
+> Use Headpond workflow project.brief. Send only this text once and return the answer, model and run ID: Write a project brief. Testing is complete and the launch is Friday.
+
+**Let Headpond infer the workflow.** With the custom policy, try the following.
+
+> Use Headpond with headpond.auto. Send this text once and return the resolved workflow, model and run ID: Draft release notes. We added CSV export and fixed sorting.
+
+Expect `release.notes` and `demo-standard`. If intake abstains, choose an explicit ID and confirm the request before retrying. Only the IDs under `intake.examples` participate in automatic intake. The gateway applies private routes for those requests.
+
+**Verify the run.** Open the Headpond dashboard, choose **Refresh**, expand **Recent requests**, and match the returned ID to the attempts. Use the dashboard to accept or reject the result. A chat reply without a matching run ID is insufficient evidence that Headpond handled the task.
+
+## Use another local port
+
+If port 8080 is taken, start the [custom policy](workflows.md#1-load-a-working-policy) on 18476. In Docker map `127.0.0.1:18476:8080`. For a native process set `HEADPOND_PORT=18476`. Set the **helper** port too. With skill 1.0.8 or later, merge this setting into the existing OpenClaw configuration on the execution host, preserving other entries.
+
+```json
+{
+  "skills": {
+    "entries": {
+      "headpond": {
+        "env": { "HEADPOND_PORT": "18476" }
+      }
+    }
+  }
+}
+```
+
+Check that the helper receives the value. Host environment injection does not configure a separate sandbox. If the execution environment filters these settings, supply the variable in that environment. [OpenClaw skill configuration](https://docs.openclaw.ai/tools/skills-config)
+
+To separate connectivity from agent behavior, run this from a Headpond checkout on the helper host. Substitute the actual port. You can also use the installed helper path from `openclaw skills info headpond`.
+
+```sh
+curl -fsS http://127.0.0.1:18476/api/workflows
+HEADPOND_PORT=18476 python3 skills/headpond/scripts/headpond_call.py --list-workflows
+```
+
+For a remote host, view the dashboard through an SSH tunnel. For example, run `ssh -N -L 18477:127.0.0.1:18476 user@host` on your laptop with the actual login and hostname, then open `http://127.0.0.1:18477`.
 
 ## Publish an update to ClawHub
 
