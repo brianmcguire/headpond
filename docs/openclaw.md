@@ -70,6 +70,15 @@ curl -fsS http://127.0.0.1:18476/api/workflows
 HEADPOND_PORT=18476 python3 skills/headpond/scripts/headpond_call.py --list-workflows
 ```
 
+If listing works but sending text fails, test this fixed synthetic payload from the same directory with the custom policy loaded. It should return `"workflow": "headpond.auto"`, `"resolved_workflow": "release.notes"`, the selected model and a run ID.
+
+```sh
+printf '%s' '{"workflow":"headpond.auto","text":"Draft release notes. We added CSV export and fixed sorting."}' |
+  HEADPOND_PORT=18476 python3 skills/headpond/scripts/headpond_call.py --stdin-json
+```
+
+If this works in the terminal but OpenClaw reports an allowlist miss, check the exact command the agent tried. An execution policy may allow the Python helper but block another command in a pipeline. For an agent that already receives the port setting, omit the inline variable and use the full installed script path. For dynamic input, serialize JSON and supply it on standard input. Keep user text out of shell commands.
+
 For a remote host, view the dashboard through an SSH tunnel. For example, run `ssh -N -L 18477:127.0.0.1:18476 user@host` on your laptop with the actual login and hostname, then open `http://127.0.0.1:18477`.
 
 ## Publish an update to ClawHub
