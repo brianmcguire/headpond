@@ -6,6 +6,8 @@
 
 ## Connect a real endpoint
 
+[Register a local or hosted model visually](models.md) to set its endpoint, credentials and prices without editing JSON. The steps below are the alternative for deployments managed in the host policy file.
+
 1. Start an approved OpenAI-compatible server that supports buffered text chat and `max_tokens`. Check its exact completion URL and served model ID. The upstream may be local or hosted. For hosted deployments, use HTTPS. The private boundary label reflects an operator assertion. Verify the network path and provider configuration yourself.
 2. Copy `config/openai.example.json` to `config/openai.local.json`. Update `endpoint` and `model`. Inside Docker Desktop, `host.docker.internal` reaches a service on the host when that service accepts connections from Docker. For Linux Docker Engine, add `--add-host=host.docker.internal:host-gateway` if needed, or use an approved reachable endpoint. Set the configured rates to decimal strings in USD per million tokens, or leave them `null` for unknown cost. Set both to `"0"` only when that is your intended accounting assumption. To use a credential, set `"token_env": "HEADPOND_UPSTREAM_TOKEN"` on the deployment and inject that environment variable with your normal secret process.
 3. Build and run a separate container and ledger. Add `-e HEADPOND_UPSTREAM_TOKEN` to the Docker command for a deployment that requires it. Do not include the secret in JSON or on the command line.

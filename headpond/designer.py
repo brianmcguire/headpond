@@ -6,6 +6,7 @@ import hmac
 import json
 from threading import Lock
 
+from . import models
 from .intake import AUTO
 from .ledger import new_id
 from .policy import identifier, parse_policy
@@ -46,6 +47,9 @@ class Designer:
         live = any(d["adapter"] != "demo" for d in seed["deployments"].values())
         self.disabled = disabled or (live and not token)
         with ledger.connection() as db:
+            self.registry = models.load(db, self.key, token)
+            if self.registry and not token:
+                self.disabled = True
             db.execute("""CREATE TABLE IF NOT EXISTS policy_versions (
                 seq INTEGER PRIMARY KEY, seed TEXT NOT NULL, revision TEXT UNIQUE NOT NULL,
                 change TEXT NOT NULL, document TEXT NOT NULL,
@@ -59,11 +63,18 @@ class Designer:
         return {"revision": self.seed["revision"], "workflows": self.seed["workflows"],
                 "intake": self.seed.get("intake") or {"examples": {}}}
 
-    def compile(self, document):
-        raw = dict(document, deployments=self.seed["deployments"])
+    def deployments(self, registry=None):
+        if registry is None:
+            registry = self.registry
+        return self.seed["deployments"] | {k: v.entry for k, v in registry.items()}
+
+    def compile(self, document, registry=None):
+        if registry is None:
+            registry = self.registry
+        raw = dict(document, deployments=self.deployments(registry))
         if not raw["intake"]["examples"]:
             raw["intake"] = None
-        return parse_policy(raw)
+        return parse_policy(raw, models.credentials(registry))
 
     def authorize(self, authorization):
         if self.disabled:
@@ -78,13 +89,13 @@ class Designer:
             history = [dict(row) for row in rows]
             deployments = {name: {k: d.get(k) for k in (
                 "model", "adapter", "boundary", "input_usd_per_million", "output_usd_per_million")}
-                for name, d in self.seed["deployments"].items()}
+                for name, d in self.deployments().items()}
             return dict(self.document, deployments=deployments, history=history,
                         original=self.seed["revision"], seed=self.key, restricted=self.restricted)
 
     def edit(self, body):
         allowed = {"seed", "revision", "id", "create", "workflow", "examples", "comparison", "minimum", "margin"}
-        if set(body) != allowed or type(body["create"]) is not bool:
+        if set(body) - {"switch_intake"} != allowed or type(body["create"]) is not bool:
             raise ValueError("Supply one complete workflow change.")
         name = identifier(body["id"], "workflow ID")
         if name == AUTO:
@@ -98,7 +109,7 @@ class Designer:
             raise ValueError("Use only supported workflow fields.")
         if name in self.restricted and item.get("data_class") != "restricted":
             raise ValueError("The host policy requires restricted handling for this workflow.")
-        if any(key not in self.seed["deployments"] for key in item["routes"]):
+        if any(key not in self.deployments() for key in item["routes"]):
             raise ValueError("Select a registered deployment.")
         document = deepcopy(self.document)
         document["workflows"][name] = item
@@ -107,6 +118,15 @@ class Designer:
         if not isinstance(body["comparison"], str) or not isinstance(examples, list):
             raise ValueError("Provide a list of examples.")
         cases = intake.setdefault("comparison_cases", {})
+        if examples and body.get("switch_intake") is True:
+            # Explicit opt-in when moving from the demo catalog to real inference.
+            target = self.deployments()[item["routes"][0]]["adapter"]
+            if target != "openai":
+                raise ValueError("Only provider workflows can replace demo matching.")
+            for alias in list(intake["examples"]):
+                if self.active.workflows[alias].routes[0].adapter == "demo":
+                    intake["examples"].pop(alias)
+                    cases.pop(alias, None)
         if examples:
             intake["examples"][name] = examples
             if "classifier_deployment" not in intake:
@@ -134,22 +154,96 @@ class Designer:
 
     def apply(self, action, body):
         with self.lock:
-            if body.get("seed") != self.key or body.get("revision") != self.active.revision:
-                raise RequestError("stale_policy", "The policy changed. Reload the designer before editing.", 409)
+            self.check_revision(body)
             try:
                 document, change = self.restore(body) if action == "restore" else self.edit(body)
                 document = dict(document, revision="ui-" + new_id()[:12])
                 policy = self.compile(document)
                 encoded = json.dumps(document, allow_nan=False, ensure_ascii=False)
                 encoded.encode("utf-8")
-            except (KeyError, TypeError, AttributeError, UnicodeError, OverflowError) as error:
+            except KeyError as error:
+                if action == "restore":
+                    raise RequestError("missing_model", "This revision needs a model that is no longer registered.") from error
+                raise RequestError("invalid_policy", "Check the workflow fields, routes and examples.") from error
+            except (TypeError, AttributeError, UnicodeError, OverflowError, IndexError) as error:
                 raise RequestError("invalid_policy", "Check the workflow fields, routes and examples.") from error
             except ValueError as error:
                 raise RequestError("invalid_policy", str(error)) from error
             if action == "preview":
                 return preview(policy, body["id"])
             with self.ledger.connection() as db:
-                db.execute("INSERT INTO policy_versions(seed, revision, change, document) VALUES (?, ?, ?, ?)",
-                           (self.key, policy.revision, change, encoded))
+                self.record(db, policy.revision, change, encoded)
             self.document, self.active = document, policy
             return {"revision": policy.revision}
+
+    def record(self, db, revision, change, encoded):
+        db.execute("INSERT INTO policy_versions(seed, revision, change, document) VALUES (?, ?, ?, ?)",
+                   (self.key, revision, change, encoded))
+
+    def check_revision(self, body):
+        if body.get("seed") != self.key or body.get("revision") != self.active.revision:
+            raise RequestError("stale_policy", "The catalog changed. Reload this page before editing.", 409)
+
+    def model_catalog(self):
+        with self.lock:
+            entries = []
+            for name, item in self.deployments().items():
+                registration = self.registry.get(name)
+                visible = {k: item.get(k) for k in ("boundary", "model", "adapter",
+                           "input_usd_per_million", "output_usd_per_million")}
+                entries.append(dict(visible, id=name, managed=bool(registration),
+                                    endpoint=item["endpoint"] if registration else None,
+                                    credential=registration.status if registration else "host",
+                                    workflows=self.users(name)))
+            return {"seed": self.key, "revision": self.active.revision, "models": entries,
+                    "encryption": models.AESGCM is not None}
+
+    def users(self, name):
+        return [key for key, w in self.document["workflows"].items() if name in w["routes"]]
+
+    def model_action(self, action, body):
+        if not self.token or self.disabled:
+            raise RequestError("disabled", "Enable operator access before registering models.", 403)
+        with self.lock:
+            self.check_revision(body)
+            try:
+                name = identifier(body.get("id"), "deployment ID")
+                if name in self.seed["deployments"]:
+                    raise ValueError("Host deployments are read-only. Choose a new ID.")
+                previous = self.registry.get(name)
+                if action in ("remove", "test"):
+                    if not previous or set(body) != {"id", "seed", "revision"}:
+                        raise ValueError("Choose a saved dashboard deployment.")
+                if action == "test":
+                    registration = previous
+                else:
+                    return self.change_model(action, name, body, previous)
+            except (TypeError, KeyError, UnicodeError, OverflowError) as error:
+                raise RequestError("invalid_model", "Check the model settings and active workflows.") from error
+            except ValueError as error:
+                raise RequestError("invalid_model", str(error)) from error
+        # Never hold the publication lock during network I/O.
+        return models.test_connection(name, registration)
+
+    def change_model(self, action, name, body, previous):
+        registry = self.registry.copy()
+        if action == "remove":
+            if self.users(name):
+                raise ValueError("Reassign the workflows that use this deployment before removing it.")
+            del registry[name]
+            change = "Removed model "
+        else:
+            registry[name] = models.prepare(self.key, self.token, name, body, previous)
+            change = "Updated model " if previous else "Registered model "
+        document = dict(self.document, revision="ui-" + new_id()[:12])
+        policy = self.compile(document, registry)
+        with self.ledger.connection() as db:
+            if action == "remove":
+                db.execute("DELETE FROM registered_models WHERE seed=? AND name=?", (self.key, name))
+            else:
+                item = registry[name]
+                db.execute("INSERT OR REPLACE INTO registered_models VALUES (?,?,?,?)",
+                           (self.key, name, json.dumps(item.entry), item.sealed))
+            self.record(db, policy.revision, change + name, json.dumps(document))
+        self.registry, self.document, self.active = registry, document, policy
+        return {"revision": policy.revision}

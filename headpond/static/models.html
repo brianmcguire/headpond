@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="/headpond.png">
+  <title>Headpond · Models</title>
+  <link rel="stylesheet" href="/dashboard.css">
+  <link rel="stylesheet" href="/models.css">
+  <script src="/models.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <a class="brand" href="/"><img class="mark" alt="" src="/headpond.png" width="42" height="42">Headpond</a>
+      <nav><a href="/">Dashboard</a><a href="/designer">Workflow designer</a><a href="/models" aria-current="page">Models</a></nav>
+      <span class="label top-status" id="revision">Operator access</span>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="intro">
+      <div><h1>Models</h1><p>Connect a model, set its token prices and use it in a workflow.</p></div>
+      <button class="primary" id="new" type="button" hidden>+ Register model</button>
+    </div>
+    <p id="notice" role="status" hidden></p>
+    <section class="panel access" id="setup" hidden>
+      <img src="/headpond.png" alt="" width="64" height="64">
+      <h2>Enable model management</h2>
+      <p>Set a private operator token on the gateway once. You’ll use it to unlock the editor and protect saved API keys. Keep the same token across restarts.</p>
+      <p>In Bash, from your Headpond checkout, enter a long, random value from your password manager when prompted.</p>
+      <pre>read -rs -p "Designer token: " HEADPOND_DESIGNER_TOKEN
+export HEADPOND_DESIGNER_TOKEN
+docker compose up --build --wait</pre>
+      <p>Using Python? Stop the previous server and use <code>python3 -m pip install -r requirements.txt</code> and <code>python3 -m headpond</code> instead of the Docker command.</p>
+      <a class="link-button secondary" href="/models">Reload after setup</a>
+    </section>
+    <form id="unlock" class="panel access" hidden>
+      <img src="/headpond.png" alt="" width="64" height="64">
+      <h2>Unlock model settings</h2>
+      <p>Enter the gateway’s designer token to manage connections. Keep provider keys in the credential field only.</p>
+      <label>Designer token<input type="password" id="token" autocomplete="off" required></label>
+      <button class="primary">Unlock models</button>
+    </form>
+    <div id="workspace" hidden>
+      <aside class="panel">
+        <h2>Model catalog <span id="count"></span></h2>
+        <div id="registered"></div>
+        <details id="base"><summary>Host configuration</summary><div id="fixed"></div></details>
+        <p class="hint">Host models are read-only. Register a separate deployment to manage it here.</p>
+      </aside>
+      <form id="editor" class="panel" autocomplete="off">
+        <div class="heading"><h2 id="form-title">Register model</h2><span class="pill" id="status">New deployment</span></div>
+        <fieldset>
+          <legend>Where does this model run?</legend>
+          <div class="pair kinds">
+            <label><input type="radio" name="boundary" value="private" checked>Local / private<small>Approved private server</small></label>
+            <label><input type="radio" name="boundary" value="hosted">Hosted<small>External HTTPS provider</small></label>
+          </div>
+        </fieldset>
+        <div class="pair">
+          <label>Deployment ID<input id="id" required pattern="[a-zA-Z0-9][a-zA-Z0-9_.\-]{0,79}" placeholder="local-fast" maxlength="80"></label>
+          <label>Model ID<input id="model" required maxlength="300" placeholder="Served model name"></label>
+        </div>
+        <label>Chat completions endpoint<input id="endpoint" type="url" required maxlength="2048" spellcheck="false" placeholder="http://127.0.0.1:11434/v1/chat/completions"></label>
+        <p class="hint" id="endpoint-help"></p>
+        <label>Authentication<select id="auth"></select></label>
+        <div id="key-field" hidden>
+          <label>API key<input id="key" type="password" maxlength="4096" autocomplete="new-password" spellcheck="false" placeholder="Enter the bearer key only"></label>
+          <p class="hint">Encrypted on the gateway. After saving, you can replace or remove the key.</p>
+        </div>
+        <p class="hint" id="credential-help"></p>
+        <div class="price-head"><h3>Token pricing</h3><span>USD per 1M tokens</span></div>
+        <div class="pair prices">
+          <label>Input price<input id="input" type="number" min="0" max="10000" step="any" inputmode="decimal" placeholder="Unknown"></label>
+          <label>Output price<input id="output" type="number" min="0" max="10000" step="any" inputmode="decimal" placeholder="Unknown"></label>
+        </div>
+        <div class="estimate"><div>Sample cost<small>1,000 input + 250 output tokens</small></div><output id="estimate" for="input output">Unknown</output></div>
+        <p class="hint">Leave a price blank if unknown. Enter 0 for an intentional zero cost.</p>
+        <p id="impact" hidden></p>
+        <div class="actions">
+          <button type="button" class="secondary" id="remove" hidden>Remove</button>
+          <button type="button" class="secondary" id="test" hidden>Test connection</button>
+          <button class="primary" id="save">Register model</button>
+        </div>
+        <p id="feedback" role="status" hidden></p>
+        <a id="use" hidden>Create workflow with this model →</a>
+      </form>
+    </div>
+  </main>
+</body>
+</html>

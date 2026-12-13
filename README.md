@@ -6,7 +6,7 @@ An application or OpenClaw can name the workflow or ask Headpond to infer it loc
 
 The dashboard connects each run to its model calls, token use, estimated cost and review decision. **Cost per accepted result** includes spend on classification, retries and unsuccessful work. A reviewer or your application decides which results count as accepted.
 
-[Try the Docker demo](#docker-quickstart) · [Design a workflow](docs/designer.md) · [Connect an application](docs/workflows.md#3-connect-an-application) · [Use OpenClaw](docs/openclaw.md) · [Watch the walkthrough](#watch-the-demo)
+[Try the Docker demo](#docker-quickstart) · [Register a model](docs/models.md) · [Design a workflow](docs/designer.md) · [Connect an application](docs/workflows.md#3-connect-an-application) · [Use OpenClaw](docs/openclaw.md) · [Watch the walkthrough](#watch-the-demo)
 
 ## How routing works
 
@@ -17,6 +17,12 @@ The dashboard connects each run to its model calls, token use, estimated cost an
 A completed reply that fails its check can go to one unused, approved second deployment. Passing validation makes the answer available for review. Only a recorded acceptance counts toward the number of accepted results.
 
 [Explore both Archify diagrams offline](docs/diagrams/README.md) · [Trace a request from OpenClaw](docs/openclaw.md#follow-one-request-from-chat)
+
+## Connect your own models
+
+Open **Models** to register local and hosted OpenAI-compatible chat deployments. Enter a model ID, completion URL, optional bearer key and separate input and output prices. Check the sample cost as you type. Saving makes the deployment available in the workflow designer immediately. **Test connection** is optional and can incur charges.
+
+[Set up operator access and register a model](docs/models.md) · [Open the local model catalog](http://127.0.0.1:8080/models)
 
 ## Where do I configure routing?
 
@@ -85,7 +91,7 @@ This independent demo uses [config/demo.json](config/demo.json) with three built
 
 Run `docker compose down` when finished. The named volume retains activity and published workflows. If port 8080 is busy, run `HEADPOND_PUBLISHED_PORT=8081 docker compose up --build --wait` and use port 8081 in URLs. With Python 3.11 or later, you can alternatively run `python3 -m headpond` from the checkout.
 
-**Optional.** [Connect a real OpenAI-compatible endpoint](docs/environment-setup.md#connect-a-real-endpoint) or [try the OpenClaw skill](docs/openclaw.md). Keep this unauthenticated, single-machine preview on loopback.
+**Optional.** [Connect a real OpenAI-compatible endpoint](docs/models.md) or [try the OpenClaw skill](docs/openclaw.md). Keep this unauthenticated, single-machine preview on loopback.
 
 ## Let Headpond infer the workflow
 
@@ -99,7 +105,7 @@ Under **Compare routing**, select a labeled benchmark request and choose **Run b
 
 ## What happens to a request
 
-The inbound API accepts buffered text at `POST /v1/chat/completions`. Put the workflow ID in the request’s `model` field. The gateway loads the deployment catalog and checks workflow boundaries at startup. The standard-library Python runtime implements routing directly and writes to a local SQLite database. It has no LiteLLM dependency.
+The inbound API accepts buffered text at `POST /v1/chat/completions`. Put the workflow ID in the request’s `model` field. The gateway loads the deployment catalog and checks workflow boundaries at startup. The Python runtime implements routing directly and writes to a local SQLite database. The Docker image includes the cryptography package for saved provider keys. It has no LiteLLM dependency.
 
 | Demo workflow | First routing decision | What qualifies as a valid reply |
 | --- | --- | --- |

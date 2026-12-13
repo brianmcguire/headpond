@@ -1,6 +1,6 @@
 ---
 name: headpond
-description: LLM tokenomics for OpenClaw. Route text through business workflows configured in Headpond’s visual designer. Track model choices, tokens, retries and cost per accepted result.
+description: LLM tokenomics for OpenClaw. Route requests through business workflows using local and hosted models configured in the Headpond dashboard. Track tokens, retries and cost per accepted result.
 homepage: https://github.com/brianmcguire/headpond
 metadata: {"openclaw":{"requires":{"bins":["python3"]}}}
 ---
@@ -13,6 +13,12 @@ Headpond is an open-source gateway for LLM tokenomics. Ask OpenClaw to route a t
 
 [Download the interactive Archify diagrams](https://github.com/brianmcguire/headpond/tree/main/docs/diagrams) · [Watch the walkthrough](https://youtu.be/S5v2CVljuOM) · [See the OpenClaw request sequence](https://github.com/brianmcguire/headpond/blob/main/docs/openclaw.md#follow-one-request-from-chat)
 
+## Connect a local or hosted model
+
+Open **Models** in the Headpond dashboard to register an OpenAI-compatible model, set the endpoint and enter separate input and output prices per million tokens. The gateway can store an encrypted bearer key. Saving makes no inference call. **Test connection** sends a small request that can incur provider charges.
+
+[Enable operator access and register your model](https://github.com/brianmcguire/headpond/blob/main/docs/models.md). Choose **Create workflow with this model** to start with the deployment selected. Keep provider keys and designer tokens out of chat. The skill discovers published workflow IDs and sends your approved text to the local gateway. Update the gateway separately to get the new page.
+
 ## Create a workflow without editing JSON
 
 The [visual workflow designer](https://github.com/brianmcguire/headpond/blob/main/docs/designer.md) runs in the Headpond dashboard. The skill calls the gateway and reads its live catalog. Install or update the gateway separately from the skill.
@@ -23,7 +29,7 @@ The [visual workflow designer](https://github.com/brianmcguire/headpond/blob/mai
 4. Choose an approved primary model and an optional second deployment. Set a length threshold, output-token limit and response check. A failed validation can trigger one retry on an unused second route.
 5. Choose **Preview route** to check the plan without calling a provider. **Publish workflow** activates the ID immediately. Ask OpenClaw to list workflows again. Try the ID and match the returned run ID to the dashboard.
 
-Use **History** to restore a previous catalog. Operators manage deployment endpoints, prices and [designer access for real models](https://github.com/brianmcguire/headpond/blob/main/docs/designer.md#operator-setup-for-real-models) on the gateway. Keep operator tokens out of chat. The [optional local LLM](https://github.com/brianmcguire/headpond/blob/main/docs/local-routing.md#connect-a-real-local-llm) requires a live request to test its classification.
+Use **History** to restore workflow rules against the current model catalog. Operators manage deployment endpoints, prices and [designer access for real models](https://github.com/brianmcguire/headpond/blob/main/docs/designer.md#operator-setup-for-real-models) on the gateway. Keep operator tokens out of chat. The [optional local LLM](https://github.com/brianmcguire/headpond/blob/main/docs/local-routing.md#connect-a-real-local-llm) requires a live request to test its classification.
 
 ## Use Headpond from OpenClaw
 

@@ -38,6 +38,11 @@ def run():
     assert call("/healthz")[0] == {"status": "ok"}
     with urlopen(BASE, timeout=10) as response:
         assert b"Routing dashboard" in response.read()
+    for path in ("/models", "/designer"):
+        with urlopen(BASE + path, timeout=10) as response:
+            assert b'src="/headpond.png"' in response.read()
+    with urlopen(BASE + "/headpond.png", timeout=10) as response:
+        assert response.read(4) == b"\x89PNG"
     models, _ = call("/v1/models")
     assert {item["id"] for item in models["data"]} == {"summarize", "ticket.triage", "invoice.extract", "headpond.auto"}
     body = {"model": "invoice.extract", "messages": [{"role": "user", "content": "SYNTHETIC-PRIVATE-TEXT"}]}

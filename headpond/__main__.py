@@ -15,6 +15,10 @@ from .router import RequestError, compare, route
 
 STATIC = Path(__file__).with_name("static")
 ASSETS = {
+    "/models": ("models.html", "text/html; charset=utf-8"),
+    "/models.js": ("models.js", "text/javascript; charset=utf-8"),
+    "/models.css": ("models.css", "text/css; charset=utf-8"),
+    "/headpond.png": ("headpond.png", "image/png"),
     "/designer": ("designer.html", "text/html; charset=utf-8"),
     "/designer.js": ("designer.js", "text/javascript; charset=utf-8"),
     "/designer.css": ("designer.css", "text/css; charset=utf-8"),
@@ -88,6 +92,14 @@ class Handler(BaseHTTPRequestHandler):
         target = urlsplit(self.path)
         path = target.path
         designer = self.server.designer
+        if designer and path.startswith("/api/models"):
+            if not designer.token:
+                raise RequestError("setup", "Set HEADPOND_DESIGNER_TOKEN to enable model management.", 403)
+            designer.authorize(self.headers.get("Authorization", ""))
+            if method == "GET" and path == "/api/models":
+                return self.json_reply(200, designer.model_catalog())
+            if method == "POST" and path in ("/api/models/save", "/api/models/remove", "/api/models/test"):
+                return self.json_reply(200, designer.model_action(path.rsplit("/", 1)[1], self.read_body()))
         if designer and path.startswith("/api/designer"):
             designer.authorize(self.headers.get("Authorization", ""))
             if method == "GET" and path == "/api/designer":
@@ -98,6 +110,10 @@ class Handler(BaseHTTPRequestHandler):
         ledger = self.server.ledger
 
         if method == "GET":
+            if path == "/api/model-access" and designer:
+                mode = "disabled" if designer.disabled and designer.token else "unlock" if designer.token else "setup"
+                return self.json_reply(200, {"mode": mode, "designer": "disabled" if designer.disabled else
+                                            "unlock" if designer.token else "demo"})
             if path == "/healthz":
                 with ledger.connection() as db:
                     db.execute("SELECT 1 FROM runs LIMIT 1").fetchone()

@@ -4,5 +4,6 @@
 data
 __pycache__
 **/__pycache__
+.venv
 
 config/*.local.json

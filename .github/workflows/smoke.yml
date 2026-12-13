@@ -13,8 +13,13 @@ jobs:
       HEADPOND_PUBLISHED_PORT: 18473
     steps:
       - uses: actions/checkout@v4
+      - name: Install credential storage dependency
+        run: |
+          python3 -m venv "$RUNNER_TEMP/headpond-tests"
+          "$RUNNER_TEMP/headpond-tests/bin/python" -m pip install -r requirements.txt
       - name: Verify adapter and policy contracts
-        run: python3 -m unittest discover -s tests
+        run: |
+          "$RUNNER_TEMP/headpond-tests/bin/python" -m unittest discover -s tests
       - name: Validate and start the quickstart
         run: |
           docker compose config --quiet

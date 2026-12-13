@@ -92,7 +92,11 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
 
 def openai_complete(deployment, messages, max_tokens):
     headers = {"Content-Type": "application/json", "Accept": "application/json"}
-    if deployment.token_env:
+    if deployment.locked:
+        raise ProviderError("credential_unavailable")
+    if deployment.api_key:
+        headers["Authorization"] = "Bearer " + deployment.api_key
+    elif deployment.token_env:
         token = os.environ.get(deployment.token_env)
         if not token:
             raise ProviderError("credential_unavailable")

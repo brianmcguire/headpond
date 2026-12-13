@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="/headpond.png">
   <title>Headpond · Workflow designer</title>
   <link rel="stylesheet" href="/dashboard.css">
   <link rel="stylesheet" href="/designer.css">
@@ -11,8 +12,8 @@
 <body>
   <header class="topbar">
     <div class="wrap topbar-inner">
-      <a class="brand" href="/"><span class="mark" aria-hidden="true"></span>Headpond</a>
-      <nav><a href="/">Dashboard</a><a href="/designer" aria-current="page">Workflow designer</a></nav>
+      <a class="brand" href="/"><img class="mark" alt="" src="/headpond.png" width="42" height="42">Headpond</a>
+      <nav><a href="/">Dashboard</a><a href="/designer" aria-current="page">Workflow designer</a><a href="/models">Models</a></nav>
       <span class="label top-status" id="revision">Loading policy</span>
     </div>
   </header>
@@ -81,7 +82,7 @@
           </section>
           <section hidden>
             <h2 tabindex="-1">Model routing</h2>
-            <p>Choose from registered deployments within the data boundary. Prices are USD per million tokens.</p>
+            <p>Choose from registered deployments within the data boundary. Prices are USD per million tokens. <a href="/models">Manage models</a></p>
             <label>Primary deployment<select id="primary" required></select></label>
             <p class="hint" id="primary-rate"></p>
             <label>Second deployment<select id="secondary"></select></label>
@@ -91,6 +92,9 @@
               <p class="hint">At or above the threshold, go directly to the second model. Otherwise retry there only if the first reply fails validation.</p>
             </div>
             <p class="note" id="routing-help"></p>
+            <label class="toggle" id="switch-box" hidden><input id="switch-intake" type="checkbox">
+              Move automatic intake to provider models. Existing simulated workflows will still work by ID, but their matching examples and comparison cases will be removed from this revision.
+            </label>
           </section>
           <section hidden>
             <h2 tabindex="-1">Output checks</h2>
@@ -119,7 +123,7 @@
     </section>
     <dialog id="versions" aria-labelledby="history-title">
       <h2 id="history-title">Policy history</h2>
-      <p>Restore a snapshot of all workflows as a new revision. Recorded runs stay intact.</p>
+      <p>Restore workflow rules against the current models. This leaves endpoints, keys, prices and recorded runs unchanged.</p>
       <div id="rows"></div>
       <form method="dialog"><button class="secondary">Close</button></form>
     </dialog>

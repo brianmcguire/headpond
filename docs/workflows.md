@@ -192,6 +192,8 @@ With this entry, the application can send `operations.handover` directly. For fr
 
 ## 5. Connect actual models and review cost
 
+[Use Models in the dashboard](models.md) for registration, credential changes and rates. The file-based option below keeps the deployment under host management.
+
 The demo returns synthetic replies. To run real work, replace each simulated deployment **inside the same policy**, keeping the route keys. For example, replace the value of `deployments.fast` with the following object, using your server's actual URL and served model ID.
 
 ```json

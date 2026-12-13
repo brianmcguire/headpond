@@ -72,6 +72,11 @@ function summarize() {
   const auto = $("auto").checked;
   const alt = $("secondary").value;
   const classifier = catalog.intake.classifier_deployment;
+  const switching = auto && catalog.deployments[$("primary").value]?.adapter === "openai" &&
+    Object.keys(catalog.intake.examples).some(id => id !== selected &&
+      catalog.deployments[catalog.workflows[id].routes[0]].adapter === "demo");
+  $("switch-box").hidden = !switching;
+  if (!switching) $("switch-intake").checked = false;
   $("matching").hidden = !auto;
   $("tuning").hidden = !!classifier;
   $("threshold-box").hidden = !alt;
@@ -129,6 +134,7 @@ function load(id, clone = false) {
     item.allowed_boundaries.length > 1 ? "both" : item.allowed_boundaries[0];
   const included = !clone && Object.hasOwn(intake.examples, id);
   $("auto").checked = included;
+  $("switch-intake").checked = false;
   $("examples").value = included ? intake.examples[id].join("\n") : "";
   $("comparison").value = included && Object.hasOwn(intake.comparison_cases || {}, id) ? intake.comparison_cases[id] : "";
   $("minimum").value = intake.min_similarity ?? 0.23;
@@ -154,6 +160,7 @@ function draft() {
   if (alt && $("threshold").value) workflow.complexity_characters = Number($("threshold").value);
   return {
     revision: catalog.revision, seed: catalog.seed, id: $("alias").value, create: !selected, workflow,
+    switch_intake: $("switch-intake").checked,
     examples: $("auto").checked ? $("examples").value.split("\n").map(t => t.trim()).filter(Boolean) : [],
     comparison: $("auto").checked ? $("comparison").value : "",
     minimum: Number($("minimum").value), margin: Number($("margin").value),
@@ -162,6 +169,7 @@ function draft() {
 
 function validate(index) {
   const data = draft();
+  $("switch-intake").required = !$("switch-box").hidden;
   const field = $("alias");
   field.setCustomValidity(data.id === "headpond.auto" ? "This ID is reserved." :
     data.create && Object.hasOwn(catalog.workflows, data.id) ? "Choose an unused workflow ID." : "");
@@ -204,6 +212,7 @@ function drawPreview(data, result) {
         (plan.workflow !== data.id ? " This sample matches another workflow." : ""), plan.workflow !== data.id);
     }
   }
+  if (data.switch_intake) card("Automatic intake will change", "Simulated workflows will remain available by ID only.", true);
   if (data.examples.length && !catalog.intake.classifier_deployment &&
       (data.minimum !== (catalog.intake.min_similarity ?? .23) || data.margin !== (catalog.intake.min_margin ?? .06))) {
     card("Shared intake change", "All automatic workflows will use minimum " + data.minimum + " and lead " + data.margin + ".", true);
@@ -298,7 +307,14 @@ async function init() {
   options("catalog", [["", "New workflow"], ...Object.entries(catalog.workflows).map(([id, w]) =>
     [id, w.label + " · " + id])], "");
   $("toolbar").hidden = $("editor").hidden = false;
-  load(new URLSearchParams(location.search).has("new") ? "" : Object.keys(catalog.workflows)[0]);
+  const params = new URLSearchParams(location.search);
+  load(params.has("new") ? "" : Object.keys(catalog.workflows)[0]);
+  const model = params.get("model");
+  if (!selected && model && Object.hasOwn(catalog.deployments, model)) {
+    if (catalog.deployments[model].boundary === "hosted") $("access").value = "hosted";
+    routes(model, "");
+    summarize();
+  }
 }
 $("unlock").onsubmit = event => {
   event.preventDefault();
@@ -306,4 +322,14 @@ $("unlock").onsubmit = event => {
   $("token").value = "";
   run(init);
 };
-run(init);
+run(async () => {
+  const response = await fetch("/api/model-access", {cache: "no-store"});
+  const {designer} = await response.json();
+  if (designer === "unlock") {
+    $("unlock").hidden = false;
+    $("revision").textContent = "Operator access";
+  } else if (designer === "disabled") {
+    $("revision").textContent = "Read only";
+    error("Editing is disabled. Check HEADPOND_DESIGNER and set HEADPOND_DESIGNER_TOKEN for real models.");
+  } else await init();
+});

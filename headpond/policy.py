@@ -2,7 +2,7 @@
 
 import json
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from decimal import Decimal, InvalidOperation
 from typing import TYPE_CHECKING
 from pathlib import Path
@@ -26,6 +26,8 @@ class Deployment:
     output_rate: Decimal | None
     endpoint: str | None
     token_env: str | None
+    api_key: str | None = field(default=None, repr=False)
+    locked: bool = False
 
 
 @dataclass(frozen=True)
@@ -88,10 +90,10 @@ def load_policy(path):
     return parse_policy(json.loads(Path(path).read_text(encoding="utf-8")))
 
 
-def parse_policy(raw):
-    revision = identifier(raw["revision"], "policy revision")
+def parse_deployments(entries, credentials=None):
+    credentials = credentials or {}
     deployments = {}
-    for name, entry in raw["deployments"].items():
+    for name, entry in entries.items():
         identifier(name, "deployment ID")
         adapter, boundary = entry["adapter"], entry["boundary"]
         if adapter not in ("demo", "openai") or boundary not in BOUNDARIES:
@@ -109,9 +111,15 @@ def parse_policy(raw):
         deployments[name] = Deployment(
             name, adapter, boundary, text_field(entry["model"], "model"),
             rate(entry.get("input_usd_per_million")), rate(entry.get("output_usd_per_million")),
-            endpoint, token_env,
+            endpoint, token_env, credentials.get(name), name in credentials and not credentials[name],
         )
 
+    return deployments
+
+
+def parse_policy(raw, credentials=None):
+    revision = identifier(raw["revision"], "policy revision")
+    deployments = parse_deployments(raw["deployments"], credentials)
     workflows = {}
     for name, entry in raw["workflows"].items():
         identifier(name, "workflow ID")
