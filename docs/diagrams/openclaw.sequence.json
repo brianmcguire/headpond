@@ -1,0 +1,144 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "From OpenClaw chat to a Headpond run",
+    "locale": "en",
+    "quality_profile": "showcase",
+    "column_fit": "spread",
+    "viewBox": [
+      1050,
+      660
+    ]
+  },
+  "participants": [
+    {
+      "id": "chat",
+      "type": "frontend",
+      "label": "OpenClaw",
+      "sublabel": "Current chat"
+    },
+    {
+      "id": "helper",
+      "type": "backend",
+      "label": "Python helper",
+      "sublabel": "Local skill"
+    },
+    {
+      "id": "gateway",
+      "type": "security",
+      "label": "Headpond",
+      "sublabel": "Team policy"
+    },
+    {
+      "id": "deployment",
+      "type": "cloud",
+      "label": "demo-standard",
+      "sublabel": "Private demo"
+    }
+  ],
+  "segments": [
+    {
+      "from": 145,
+      "to": 302,
+      "label": "Discover workflows"
+    },
+    {
+      "from": 315,
+      "to": 557,
+      "label": "Run a task"
+    }
+  ],
+  "messages": [
+    {
+      "from": "chat",
+      "to": "helper",
+      "y": 172,
+      "label": "List workflows"
+    },
+    {
+      "from": "helper",
+      "to": "gateway",
+      "y": 208,
+      "label": "GET /healthz and /v1/models"
+    },
+    {
+      "from": "gateway",
+      "to": "helper",
+      "y": 244,
+      "label": "Available workflow IDs",
+      "variant": "return"
+    },
+    {
+      "from": "helper",
+      "to": "chat",
+      "y": 280,
+      "label": "Show choices",
+      "variant": "return"
+    },
+    {
+      "from": "chat",
+      "to": "helper",
+      "y": 343,
+      "label": "Approved text + headpond.auto",
+      "variant": "emphasis"
+    },
+    {
+      "from": "helper",
+      "to": "gateway",
+      "y": 375,
+      "label": "Check health and catalog"
+    },
+    {
+      "from": "helper",
+      "to": "gateway",
+      "y": 407,
+      "label": "POST /v1/chat/completions",
+      "variant": "emphasis"
+    },
+    {
+      "from": "gateway",
+      "to": "deployment",
+      "y": 439,
+      "label": "Apply release.notes policy",
+      "variant": "security"
+    },
+    {
+      "from": "deployment",
+      "to": "gateway",
+      "y": 471,
+      "label": "Reply and usage",
+      "variant": "return"
+    },
+    {
+      "from": "gateway",
+      "to": "helper",
+      "y": 503,
+      "label": "Validated reply and run ID",
+      "variant": "return"
+    },
+    {
+      "from": "helper",
+      "to": "chat",
+      "y": 535,
+      "label": "Result, workflow, model, run ID",
+      "variant": "return"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "rose",
+      "title": "Unclear match",
+      "items": [
+        "On HTTP 422, ask for a workflow ID. No execution model receives the text."
+      ]
+    },
+    {
+      "dot": "cyan",
+      "title": "Review the run",
+      "items": [
+        "Find the run ID in Recent requests to check tokens and cost before recording an outcome."
+      ]
+    }
+  ]
+}

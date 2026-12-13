@@ -1,0 +1,195 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "How Headpond routes a request",
+    "locale": "en",
+    "quality_profile": "showcase",
+    "legend": {
+      "mode": "auto",
+      "entries": {
+        "backend": {
+          "label": "Routing and inference"
+        },
+        "frontend": {
+          "label": "User or app"
+        },
+        "security": {
+          "label": "Policy"
+        },
+        "database": {
+          "label": "Tokenomics"
+        }
+      }
+    }
+  },
+  "lanes": [
+    {
+      "id": "request",
+      "label": "Intake"
+    },
+    {
+      "id": "execution",
+      "label": "Execution"
+    },
+    {
+      "id": "outcome",
+      "label": "Review"
+    }
+  ],
+  "mainPath": [
+    "caller",
+    "policy",
+    "model",
+    "check",
+    "review"
+  ],
+  "nodes": [
+    {
+      "id": "caller",
+      "lane": "request",
+      "col": 0,
+      "type": "frontend",
+      "width": 152,
+      "label": "App or OpenClaw",
+      "sublabel": "Send task and text"
+    },
+    {
+      "id": "match",
+      "lane": "request",
+      "col": 1,
+      "type": "backend",
+      "label": "Match locally",
+      "sublabel": "Intake examples",
+      "width": 152
+    },
+    {
+      "id": "clarify",
+      "lane": "request",
+      "col": 2,
+      "type": "security",
+      "label": "Ask for an ID",
+      "sublabel": "HTTP 422",
+      "width": 152
+    },
+    {
+      "id": "policy",
+      "lane": "execution",
+      "col": 0,
+      "type": "security",
+      "width": 152,
+      "label": "Workflow policy",
+      "sublabel": "Data rules and limits"
+    },
+    {
+      "id": "model",
+      "lane": "execution",
+      "col": 1,
+      "type": "backend",
+      "label": "Approved model",
+      "sublabel": "Apply token cap",
+      "width": 152
+    },
+    {
+      "id": "check",
+      "lane": "execution",
+      "col": 2,
+      "type": "backend",
+      "label": "Validate reply",
+      "sublabel": "Log each attempt",
+      "width": 152
+    },
+    {
+      "id": "review",
+      "lane": "outcome",
+      "col": 2,
+      "type": "frontend",
+      "label": "Review result",
+      "sublabel": "Accept or reject",
+      "width": 152
+    },
+    {
+      "id": "metric",
+      "lane": "outcome",
+      "col": 1,
+      "type": "database",
+      "label": "Dashboard",
+      "sublabel": "Cost per accepted result",
+      "width": 152
+    }
+  ],
+  "edges": [
+    {
+      "from": "caller",
+      "to": "match",
+      "label": "headpond.auto",
+      "fromSide": "right",
+      "toSide": "left",
+      "route": "straight"
+    },
+    {
+      "from": "caller",
+      "to": "policy",
+      "label": "Known ID"
+    },
+    {
+      "from": "match",
+      "to": "policy",
+      "label": "Matched ID",
+      "variant": "emphasis"
+    },
+    {
+      "from": "match",
+      "to": "clarify",
+      "label": "Unclear",
+      "variant": "security",
+      "role": "error"
+    },
+    {
+      "from": "policy",
+      "to": "model",
+      "label": "Select route"
+    },
+    {
+      "from": "model",
+      "to": "check",
+      "label": "Response"
+    },
+    {
+      "from": "check",
+      "to": "model",
+      "label": "One eligible retry",
+      "role": "return",
+      "variant": "dashed",
+      "fromSide": "bottom",
+      "toSide": "bottom"
+    },
+    {
+      "from": "check",
+      "to": "review",
+      "label": "Pass",
+      "variant": "emphasis"
+    },
+    {
+      "from": "review",
+      "to": "metric",
+      "label": "Record outcome"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "rose",
+      "title": "When validation fails",
+      "items": [
+        "Retry only on an unused second route. If none remains, the run fails."
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Cost per accepted result",
+      "items": [
+        "Divide spend across all attempts by accepted results. Rejected work still costs money."
+      ]
+    }
+  ]
+}
