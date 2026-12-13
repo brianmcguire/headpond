@@ -4,32 +4,17 @@ The skill sends a text request when you ask it to use Headpond. Your usual OpenC
 
 ### Follow one request from chat
 
-```mermaid
-sequenceDiagram
-    participant Chat as OpenClaw chat
-    participant Skill as Python helper
-    participant HP as Headpond
-    participant Model as Approved model
-    Chat->>Skill: List available workflows
-    Skill->>HP: GET /healthz and /v1/models
-    HP-->>Skill: Loaded workflow IDs
-    Skill-->>Chat: Show available choices
-    Chat->>Skill: Send approved text with headpond.auto
-    Skill->>HP: POST /v1/chat/completions
-    HP->>HP: Match a workflow locally
-    alt No clear match
-        HP-->>Skill: HTTP 422
-        Skill-->>Chat: Ask for an explicit workflow
-    else Match found
-        HP->>Model: Apply policy and call an eligible private model
-        Model-->>HP: Response and usage if available
-        HP->>HP: Validate and log each attempt
-        HP-->>Skill: Validated response and run ID
-        Skill-->>Chat: Workflow, serving model, answer and run ID
-    end
-```
+The diagram follows a successful `headpond.auto` request with the [team policy](../config/workflows.example.json). The two parts correspond to separate chat messages.
 
-When the user names the workflow, Headpond skips classification and uses the workflow's approved routes. See the [routing map](../README.md#how-routing-works) for validation retries and the [business policy guide](workflows.md#4-add-your-own-business-use-case) for custom tasks.
+[![OpenClaw asks the local Python helper for workflow IDs. On a separate request the helper checks the catalog, submits approved text and returns the validated release notes, serving model and run ID.](media/openclaw.png)](diagrams/README.md)
+
+1. **Discover workflows.** The helper checks `GET /healthz` and `GET /v1/models`. Listing the choices makes no inference call through Headpond.
+2. **Run a task.** The helper checks the catalog again and sends one `POST /v1/chat/completions`. For the sample below, local matching selects `release.notes`. Its only route is `standard`, which serves `demo-standard`. Naming the task directly skips the matching step.
+3. **Check the result.** Match `run_id` with **Recent requests**. The helper returns the final answer and usage when available. The dashboard shows the separate attempts. Record acceptance or rejection there after review.
+
+If automatic intake returns HTTP 422, the helper asks for an explicit workflow. Wait for the user's choice before submitting again. The [routing map](../README.md#how-routing-works) shows when a failed check can trigger a second call inside the gateway.
+
+[Download the interactive sequence](diagrams/README.md) · [Define a custom workflow](workflows.md#4-add-your-own-business-use-case)
 
 ## Start on the execution host
 
@@ -38,7 +23,7 @@ When the user names the workflow, Headpond skips classification and uses the wor
 3. Install the [ClawHub skill](https://clawhub.ai/brianmcguire/skills/headpond) in the target agent's workspace. The helper requires Python 3 and permission to run locally. Add `--agent <agent-id>` to the commands when targeting a specific agent.
 
    ```sh
-   openclaw skills install @brianmcguire/headpond --version 1.0.9
+   openclaw skills install @brianmcguire/headpond --version 1.0.10
    openclaw skills info headpond
    ```
 

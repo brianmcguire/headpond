@@ -4,6 +4,18 @@
 
 ![A caller names a workflow or asks for local matching. A match goes through policy and validation. An uncertain match returns 422. Each attempted call contributes to workflow spend.](media/routing.png)
 
+[Download the interactive workflow](diagrams/README.md) · [Follow the OpenClaw sequence](openclaw.md#follow-one-request-from-chat)
+
+### Choose how requests enter Headpond
+
+| Where the request starts | What to send | What Headpond does |
+| --- | --- | --- |
+| A button, scheduled job or form already identifies the task | A stable ID such as `project.brief` | Skip classification and apply that workflow's policy. |
+| One text box accepts several tasks | `headpond.auto` plus the user's instructions and text | Match against the configured choices locally. Use only eligible private deployments, including on retry. |
+| An existing OpenClaw chat | Ask the skill to list workflows, then specify an ID or request automatic intake | The helper submits only the approved text to the local gateway. Other chat turns stay with your usual agent. |
+
+**Handle an unclear match.** On HTTP 422, show the choices from `GET /v1/models` and ask the user to select a concrete workflow. Submit a new request with that ID after confirmation. A classifier can incur cost even when no execution model runs.
+
 ### Map a business decision to a policy
 
 | Decision | Where it lives | Example |

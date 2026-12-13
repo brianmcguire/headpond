@@ -1,6 +1,6 @@
 # Implementing Headpond in an environment
 
-[Routing diagram](../README.md#how-routing-works) · [Configure a business workflow](workflows.md) · [Connect a backend](workflows.md#3-connect-an-application) · [Configure OpenClaw](openclaw.md)
+[Routing diagram](../README.md#how-routing-works) · [Interactive diagrams](diagrams/README.md) · [Configure a business workflow](workflows.md) · [Connect a backend](workflows.md#3-connect-an-application) · [Configure OpenClaw](openclaw.md)
 
 To configure Headpond, [start with the working JSON policy and application walkthrough](workflows.md). For chat, see [OpenClaw setup](openclaw.md). The numbered sections below cover broader pilot planning. The sample YAML contract in section 3 illustrates business requirements. Headpond loads JSON from `HEADPOND_CONFIG`.
 

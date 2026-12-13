@@ -12,6 +12,12 @@ The dashboard connects each run to its model calls, token use, estimated cost an
 
 [![An application or OpenClaw supplies a workflow ID or requests local classification. An uncertain match stops for clarification. Headpond applies policy, validates the model reply and tracks spend across attempts.](docs/media/routing.png)](docs/workflows.md)
 
+**If your application knows the task**, send its workflow ID in `model`. **For free text**, use `headpond.auto`. Headpond matches the text locally and limits automatic execution to approved private deployments. If it cannot identify the workflow, it returns HTTP 422 so the caller can ask for a choice.
+
+A completed reply that fails its check can go to one unused, approved second deployment. Passing validation makes the answer available for review. Only a recorded acceptance counts toward the number of accepted results.
+
+[Explore both Archify diagrams offline](docs/diagrams/README.md) · [Trace a request from OpenClaw](docs/openclaw.md#follow-one-request-from-chat)
+
 ## Where do I configure routing?
 
 Edit **one JSON policy on the Headpond host**. The gateway reads `HEADPOND_CONFIG` at startup and defaults to [config/demo.json](config/demo.json). Use the dashboard to try the loaded rules and review outcomes.

@@ -9,9 +9,9 @@ metadata: {"openclaw":{"requires":{"bins":["python3"]}}}
 
 Headpond is an open-source gateway for LLM tokenomics. Ask OpenClaw to route a text request through Headpond and get the answer, selected model and run ID. Use the ID to see what the result cost and why that model handled the request.
 
-[![Headpond routes a named or locally inferred workflow through approved models, validates the response and tracks the cost of each attempt.](https://raw.githubusercontent.com/brianmcguire/headpond/main/docs/media/routing.png)](https://github.com/brianmcguire/headpond#how-routing-works)
+[![Headpond routes a named or locally inferred workflow through approved models, validates the response and tracks the cost of each attempt.](https://raw.githubusercontent.com/brianmcguire/headpond/4aad9c672309250abb1271f676fbab3ab84b8231/docs/media/routing.png)](https://github.com/brianmcguire/headpond#how-routing-works)
 
-[Open the routing diagram](https://github.com/brianmcguire/headpond#how-routing-works) · [Watch the walkthrough](https://youtu.be/S5v2CVljuOM) · [See the OpenClaw request sequence](https://github.com/brianmcguire/headpond/blob/main/docs/openclaw.md#follow-one-request-from-chat)
+[Download the interactive Archify diagrams](https://github.com/brianmcguire/headpond/tree/main/docs/diagrams) · [Watch the walkthrough](https://youtu.be/S5v2CVljuOM) · [See the OpenClaw request sequence](https://github.com/brianmcguire/headpond/blob/main/docs/openclaw.md#follow-one-request-from-chat)
 
 ## Where to define business workflows
 
@@ -27,6 +27,10 @@ The operator edits one JSON file on the Headpond host. Start with the [team poli
 The default local matcher uses your examples. An [optional local LLM](https://github.com/brianmcguire/headpond/blob/main/docs/local-routing.md#connect-a-real-local-llm) can classify requests instead. Automatic intake uses approved private routes and can ask for clarification. For a known task, pass its ID directly.
 
 ## Use Headpond from OpenClaw
+
+[![OpenClaw lists the active workflows, then sends an approved request through the local helper. The team policy routes the release notes sample to demo-standard and returns a run ID.](https://raw.githubusercontent.com/brianmcguire/headpond/4aad9c672309250abb1271f676fbab3ab84b8231/docs/media/openclaw.png)](https://github.com/brianmcguire/headpond/blob/main/docs/openclaw.md#follow-one-request-from-chat)
+
+**Read the diagram as two chat turns.** Listing workflows checks the local catalog without running a model through Headpond. On a separate request, the helper checks the catalog again and submits the text you approve. One submission can include several model calls inside the gateway. If intake returns HTTP 422, choose a specific workflow before trying again.
 
 Start the gateway on the machine where the skill's Python helper executes. For a remote agent, that can be a different computer from the one displaying the chat. From a terminal with Git and Python 3.11+, run the following. This example uses simulated models and prices.
 
@@ -63,6 +67,8 @@ Send these messages separately in your current OpenClaw chat. The agent needs pe
 The team example routes the short brief to `demo-economy`. The second request resolves to `release.notes` on `demo-standard`. OpenClaw's usual model handles your chat. Headpond tracks the requests sent through this skill. Configured providers can receive that text and incur charges.
 
 ## Connect an application
+
+For a form or scheduled job, pass its known workflow ID to skip classification. For a text box shared by several tasks, request automatic intake and offer the loaded workflow IDs if the match is unclear.
 
 Send buffered text to `POST http://127.0.0.1:8080/v1/chat/completions`. The request's `model` is a workflow ID or `headpond.auto`. Put instructions and input in `messages`.
 
