@@ -2,6 +2,16 @@
 
 Headpond is an open-source gateway for LLM tokenomics. It helps teams answer one question across business workflows. **What does it cost to get a result the team can use?**
 
+## Start the Headpond gateway first
+
+The gateway serves the dashboard and runs workflows. **Installing the OpenClaw skill does not install or start the gateway.** Keep the gateway running while you use Headpond.
+
+1. **Start the gateway.** [Try the Docker demo](#docker-quickstart) with simulated models or [start with operator access](docs/models.md#1-enable-operator-access) to connect your own models. For OpenClaw, start Headpond on the [machine that runs the skill](docs/openclaw.md#start-on-the-execution-host).
+2. **Check that it’s ready.** On that machine, open [the health check](http://127.0.0.1:8080/healthz). Look for `{"status": "ok"}`. If it won’t connect, check that the gateway is running and that you’re using its configured port (default `8080`).
+3. **Open the [dashboard](http://127.0.0.1:8080) in your browser.** It won’t open automatically. Choose **Models** to connect a provider or **Workflow designer** to define routing rules.
+
+## What Headpond does
+
 An application or OpenClaw can name the workflow or ask Headpond to infer it locally. Your policy controls which models may see the data, when to use a second model, how much output to allow and which checks a reply must pass. You can change models while your application keeps using the same workflow ID.
 
 The dashboard connects each run to its model calls, token use, estimated cost and review decision. **Cost per accepted result** includes spend on classification, retries and unsuccessful work. A reviewer or your application decides which results count as accepted.
@@ -81,7 +91,7 @@ This independent demo uses [config/demo.json](config/demo.json) with three built
    docker compose up --build --wait
    ```
 
-2. Open [the local dashboard](http://127.0.0.1:8080) and select **Run demo requests**. The short summary uses the economy deployment. The longer summary crosses the input threshold and uses the simulated hosted route. The invoice stays on private routes and records two attempts because its first reply fails validation. No provider accounts or API keys are needed for this demo.
+2. Check [gateway health](http://127.0.0.1:8080/healthz) for `{"status": "ok"}`. Open [the local dashboard](http://127.0.0.1:8080) and select **Run demo requests**. The short summary uses the economy deployment. The longer summary crosses the input threshold and uses the simulated hosted route. The invoice stays on private routes and records two attempts because its first reply fails validation. No provider accounts or API keys are needed for this demo.
 3. Expand an invoice run in **Recent requests** to see both attempts, route reasons, tokens, and costs. Select **Accept outcome** to update spend per accepted result. Filter by **Workflow** to isolate its totals.
 4. Try a request from your terminal. The `model` field is the workflow ID. The response `model` identifies the selected upstream model, and `X-Headpond-Run-Id` identifies the recorded run.
 

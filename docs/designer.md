@@ -14,7 +14,7 @@ python3 -m headpond
 
 Already running an older version? From a clean checkout, use `git pull --ff-only`. Rebuild with `docker compose up --build --wait` or restart the Python process once to load the new software. Keep the same database and volume. Updating an OpenClaw skill alone does not update the server.
 
-Open [Workflow designer](http://127.0.0.1:8080/designer) and click **New workflow**. The example below uses the default simulated catalog and requires no provider account. Use the gateway's actual port if different.
+Keep the gateway running. If you started it with Python, leave that terminal open. Check [gateway health](http://127.0.0.1:8080/healthz) for `{"status": "ok"}`. Open [Workflow designer](http://127.0.0.1:8080/designer) and click **New workflow**. The example below uses the default simulated catalog and requires no provider account. Use the gateway's actual port if different.
 
 ## Build a project brief
 

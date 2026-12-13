@@ -1,5 +1,7 @@
 # Implementing Headpond in an environment
 
+**Start the Headpond gateway first.** It serves the dashboard and handles requests from applications and OpenClaw. Choose the [Docker demo](../README.md#docker-quickstart) or [start with operator access](models.md#1-enable-operator-access) to configure your own models. Installing the OpenClaw skill does not start the gateway.
+
 [Routing diagram](../README.md#how-routing-works) · [Interactive diagrams](diagrams/README.md) · [Configure a business workflow](workflows.md) · [Connect a backend](workflows.md#3-connect-an-application) · [Configure OpenClaw](openclaw.md)
 
 [Use the dashboard designer](designer.md) to publish workflows over registered models. For provider catalogs, [enable the designer with an operator token](designer.md#operator-setup-for-real-models). To manage the base policy in a file, [start with the JSON policy and application walkthrough](workflows.md). For chat, see [OpenClaw setup](openclaw.md). The numbered sections below cover broader pilot planning. The sample YAML contract in section 3 illustrates business requirements. Headpond loads JSON from `HEADPOND_CONFIG`.

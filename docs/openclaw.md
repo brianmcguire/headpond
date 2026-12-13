@@ -1,6 +1,22 @@
 # Use Headpond from an OpenClaw session
 
+**Start the Headpond gateway first.** Installing the ClawHub skill does not install or start Headpond. Both the dashboard and the skill need the gateway running. Already installed the skill? Follow steps 1–3 below, then [try it in chat](#use-the-skill-in-chat).
+
 The skill sends a text request when you ask it to use Headpond. Your usual OpenClaw model still handles the conversation and can see what you type. Headpond accounts for calls through its own gateway. It does not capture the rest of the agent's token use.
+
+## Start on the execution host
+
+1. Identify where the agent runs its Python helper. That process must reach Headpond on its own `127.0.0.1`. If your chat connects to a remote OpenClaw gateway, run these commands on the helper host. A sandbox or separate container has its own loopback network.
+2. Start the Headpond gateway using the [default Docker demo](../README.md#docker-quickstart) or [configure your own workflows](workflows.md#1-load-a-working-policy). The latter uses `config/team.local.json` and includes `project.brief` and `release.notes`. Both support `headpond.auto`. Keep the gateway running.
+3. In a second terminal on the helper host, run `curl -fsS http://127.0.0.1:8080/healthz` and look for `{"status": "ok"}`. If it fails, check the gateway process and [port](#use-another-local-port). Open the [dashboard](http://127.0.0.1:8080) manually on that host. Run `curl -fsS http://127.0.0.1:8080/api/workflows` from the helper environment to confirm the revision and task IDs.
+4. Install the [ClawHub skill](https://clawhub.ai/brianmcguire/skills/headpond) in the target agent's workspace. The helper requires Python 3 and permission to run locally. Add `--agent <agent-id>` to the commands when targeting a specific agent.
+
+   ```sh
+   openclaw skills install @brianmcguire/headpond --version 1.0.14
+   openclaw skills info headpond
+   ```
+
+   For a previous ClawHub install, run `openclaw skills update @brianmcguire/headpond` instead of installing again. For a source checkout, install `openclaw skills install ./skills/headpond` from the repo root. Check that the intended skill is eligible for the agent and its execution policy permits the helper.
 
 ### Follow one request from chat
 
@@ -21,19 +37,6 @@ If automatic intake returns HTTP 422, the helper asks for an explicit workflow. 
 [Register a model in the dashboard](models.md) if you want to use your own endpoint. Enter credentials there and keep them out of OpenClaw messages. The agent requests a workflow ID and the gateway chooses the deployment.
 
 [Create a workflow in the dashboard](designer.md) and select **Publish workflow**. Ask the helper to list workflows again, then use the new ID in your current chat. The helper reads the active catalog on every call. Updating the skill alone does not install or upgrade the local Headpond gateway.
-
-## Start on the execution host
-
-1. Identify where the agent runs its Python helper. That process must reach Headpond on its own `127.0.0.1`. If your chat connects to a remote OpenClaw gateway, run these commands on the helper host. A sandbox or separate container has its own loopback network.
-2. Choose the [default Docker demo](../README.md#docker-quickstart) or [configure your own workflows](workflows.md#1-load-a-working-policy). The latter uses `config/team.local.json` and includes `project.brief` and `release.notes`. Both support `headpond.auto`. Run `curl -fsS http://127.0.0.1:8080/api/workflows` from the helper environment to confirm the revision and task IDs.
-3. Install the [ClawHub skill](https://clawhub.ai/brianmcguire/skills/headpond) in the target agent's workspace. The helper requires Python 3 and permission to run locally. Add `--agent <agent-id>` to the commands when targeting a specific agent.
-
-   ```sh
-   openclaw skills install @brianmcguire/headpond --version 1.0.13
-   openclaw skills info headpond
-   ```
-
-   For a previous ClawHub install, run `openclaw skills update @brianmcguire/headpond` instead of installing again. For a source checkout, install `openclaw skills install ./skills/headpond` from the repo root. Check that the intended skill is eligible for the agent and its execution policy permits the helper.
 
 ## Use the skill in chat
 

@@ -1,6 +1,6 @@
 ---
 name: headpond
-description: LLM tokenomics for OpenClaw. Discover local and hosted models and available token prices in Headpond’s dashboard. Route requests by business workflow. Track tokens, retries and cost per accepted result.
+description: LLM tokenomics for OpenClaw. Start the separate Headpond gateway first. Discover models and prices, route requests by business workflow and track tokens, retries and cost per accepted result.
 homepage: https://github.com/brianmcguire/headpond
 metadata: {"openclaw":{"requires":{"bins":["python3"]}}}
 ---
@@ -8,6 +8,23 @@ metadata: {"openclaw":{"requires":{"bins":["python3"]}}}
 # Headpond
 
 Headpond is an open-source gateway for LLM tokenomics. Ask OpenClaw to route a text request through Headpond and get the answer, selected model and run ID. Use the ID to see what the result cost and why that model handled the request.
+
+## Start the Headpond gateway first
+
+**Installing this skill does not install or start the gateway.** The gateway serves the dashboard and runs workflows. Start it on the machine where OpenClaw runs the skill’s Python helper. If the gateway is already running, skip the startup commands and check its health below.
+
+For the examples on this page, use Git and Python 3.11+ to start Headpond with simulated models and prices. If you already have the repository, open its folder and skip the first two commands.
+
+```sh
+git clone https://github.com/brianmcguire/headpond.git
+cd headpond
+cp -n config/workflows.example.json config/team.local.json
+HEADPOND_CONFIG=config/team.local.json HEADPOND_DB=data/team.sqlite3 python3 -m headpond
+```
+
+Leave that terminal running. Open [the health check](http://127.0.0.1:8080/healthz) on the same machine and look for `{"status": "ok"}`. Open the [dashboard](http://127.0.0.1:8080) in your browser. It won’t open automatically. If you can’t connect, check the gateway terminal and port. For a remote agent, follow the [tunnel and port instructions](https://github.com/brianmcguire/headpond/blob/main/docs/openclaw.md#use-another-local-port).
+
+With the gateway running, [install the skill and try it in chat](https://github.com/brianmcguire/headpond/blob/main/docs/openclaw.md#start-on-the-execution-host). To connect your own models, [enable operator access](https://github.com/brianmcguire/headpond/blob/main/docs/models.md#1-enable-operator-access) before opening **Models**.
 
 [![Headpond routes a named or locally inferred workflow through approved models, validates the response and tracks the cost of each attempt.](https://raw.githubusercontent.com/brianmcguire/headpond/4aad9c672309250abb1271f676fbab3ab84b8231/docs/media/routing.png)](https://github.com/brianmcguire/headpond#how-routing-works)
 
@@ -25,7 +42,7 @@ In the Headpond dashboard, open **Models**, choose a provider and enter any requ
 
 The [visual workflow designer](https://github.com/brianmcguire/headpond/blob/main/docs/designer.md) runs in the Headpond dashboard. The skill calls the gateway and reads its live catalog. Install or update the gateway separately from the skill.
 
-1. Start Headpond on the helper host using the instructions below. Open the dashboard at `http://127.0.0.1:8080` and choose **Workflow designer → New workflow**.
+1. In the dashboard, choose **Workflow designer → New workflow**.
 2. Name the business task, check its ID, choose a data boundary and enter a synthetic sample. Your application or chat supplies the actual task instructions on each request.
 3. Use the ID directly, or enable **Include in automatic intake** and enter example requests, one per line. Automatic intake uses eligible private deployments only.
 4. Choose an approved primary model and an optional second deployment. Set a length threshold, output-token limit and response check. A failed validation can trigger one retry on an unused second route.
@@ -39,18 +56,9 @@ Use **History** to restore workflow rules against the current model catalog. Ope
 
 **Read the diagram as two chat turns.** Listing workflows checks the local catalog without running a model through Headpond. On a separate request, the helper checks the catalog again and submits the text you approve. One submission can include several model calls inside the gateway. If intake returns HTTP 422, choose a specific workflow before trying again.
 
-Start the gateway on the machine where the skill's Python helper executes. For a remote agent, that can be a different computer from the one displaying the chat. From a terminal with Git and Python 3.11+, run the following. This example uses simulated models and prices.
+The team policy from the startup steps above contains `project.brief` and `release.notes`. Edit them in the designer or choose a new ID for your own task. For Docker, use the [team policy mount](https://github.com/brianmcguire/headpond/blob/main/docs/workflows.md#1-load-a-working-policy). The default Compose demo loads a different catalog. If 8080 is busy, [set a matching port for the gateway and helper](https://github.com/brianmcguire/headpond/blob/main/docs/openclaw.md#use-another-local-port).
 
-```sh
-git clone https://github.com/brianmcguire/headpond.git
-cd headpond
-cp -n config/workflows.example.json config/team.local.json
-HEADPOND_CONFIG=config/team.local.json HEADPOND_DB=data/team.sqlite3 python3 -m headpond
-```
-
-This team policy already contains `project.brief` and `release.notes`. Edit them in the designer or choose a new ID for your own task. For Docker, use the [team policy mount](https://github.com/brianmcguire/headpond/blob/main/docs/workflows.md#1-load-a-working-policy). The default Compose demo loads a different catalog. If 8080 is busy, [set a matching port for the gateway and helper](https://github.com/brianmcguire/headpond/blob/main/docs/openclaw.md#use-another-local-port).
-
-In another terminal, install the skill for your agent. For an existing installation, use `openclaw skills update @brianmcguire/headpond` in place of the install command.
+With the gateway running, use a second terminal to install the skill for your agent. For an existing installation, use `openclaw skills update @brianmcguire/headpond` in place of the install command.
 
 ```sh
 openclaw skills install @brianmcguire/headpond

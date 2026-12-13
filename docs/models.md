@@ -1,12 +1,21 @@
 # Register a local or hosted model
 
+**Start the Headpond gateway before opening Models.** The gateway hosts the dashboard. Installing the OpenClaw skill does not start it. Follow step 1 below to start it with model editing enabled.
+
 Use **Models** to connect an OpenAI-compatible chat server to Headpond. You can register a deployment, change its endpoint, replace a bearer key and set input and output prices without editing JSON. The workflow designer then lets you decide which work the model may handle.
 
 ## 1. Enable operator access
 
 Use a trusted, single-user machine. Keep Headpond on loopback. The designer token protects model and workflow editing only. Anyone who can reach the local inference API can still run published workflows and potentially incur charges.
 
-Start from a [Headpond checkout](../README.md#docker-quickstart). For an existing clean checkout, run `git pull --ff-only` first. Keep your current database and base policy. Updating the OpenClaw skill does not upgrade the server.
+For a new installation, clone the repository and open its folder.
+
+```sh
+git clone https://github.com/brianmcguire/headpond.git
+cd headpond
+```
+
+For the Docker steps, start Docker with Compose v2 installed. For an existing clean checkout, run `git pull --ff-only` first. If the Python gateway is already running, stop it with Ctrl+C before restarting it with operator access. Keep your current database and base policy by reusing your original `HEADPOND_DB` and `HEADPOND_CONFIG` settings. Updating the OpenClaw skill does not upgrade the server.
 
 1. Save a long random **designer token** in your password manager. Use a dedicated value separate from all provider keys.
 2. In Bash, from the repository root, run the following commands. Paste the designer token at the hidden prompt. If you already supply `HEADPOND_DESIGNER_TOKEN` through your environment, keep that value.
@@ -25,7 +34,7 @@ Start from a [Headpond checkout](../README.md#docker-quickstart). For an existin
    .venv/bin/python -m headpond
    ```
 
-3. Open [Models](http://127.0.0.1:8080/models) and enter your designer token. Adjust the port for your installation. When using a remote execution host, open the dashboard through a trusted [local tunnel](openclaw.md#use-another-local-port).
+3. Keep the gateway running. If you used Python, leave its terminal open. Check [gateway health](http://127.0.0.1:8080/healthz) on the gateway host for `{"status": "ok"}`. Open [Models](http://127.0.0.1:8080/models) and enter your designer token. Adjust the port for your installation. When using a remote execution host, open the dashboard through a trusted [local tunnel](openclaw.md#use-another-local-port).
 4. Provide the same token every time you start the gateway or recreate its container. A new shell needs the environment variable set again. The token unlocks saved credentials. Keep it out of source control, chat and URLs.
 
 ## 2. Register a deployment
