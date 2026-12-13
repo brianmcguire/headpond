@@ -1,6 +1,6 @@
 # Local workflow intake
 
-[Routing diagram](../README.md#how-routing-works) · [Interactive diagrams](diagrams/README.md) · [Add an intake example](workflows.md#4-add-your-own-business-use-case) · [Request automatic routing in OpenClaw](openclaw.md#use-the-skill-in-chat)
+[Routing diagram](../README.md#how-routing-works) · [Interactive diagrams](diagrams/README.md) · [Configure intake rules visually](designer.md#build-a-project-brief) · [Request automatic routing in OpenClaw](openclaw.md#use-the-skill-in-chat)
 
 Run the [Docker quickstart](../README.md#docker-quickstart) for an entirely local, credential-free example. The default demo uses a small statistical text classifier and synthetic execution deployments. You can substitute a customer-operated chat model for classification independently of the execution models.
 

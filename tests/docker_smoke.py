@@ -27,6 +27,10 @@ def check_persistence():
     assert dashboard["totals"]["accepted"] == 1
     assert dashboard["totals"]["attempts"] == 2
     assert dashboard["totals"]["cost_nano"] > 0
+    catalog, _ = call("/api/workflows")
+    assert catalog["revision"].startswith("ui-")
+    assert "project.brief" in [item["id"] for item in catalog["workflows"]]
+    print("Docker restart preserved the published workflow.")
     print("Docker restart preserved the validated run and its accepted outcome.")
 
 
@@ -75,6 +79,20 @@ def run():
     assert record["automatic"]["cost_nano"] < record["explicit"]["cost_nano"]
     call("/api/comparisons", {"workflow": "summarize", "text": "unapproved fixture"}, expected=400)
     call("/v1/chat/completions", body | {"model": "headpond.auto"}, expected=422)
+    with urlopen(BASE + "/designer", timeout=10) as page:
+        assert b"Workflow designer" in page.read()
+    config, _ = call("/api/designer")
+    text = "Write a project brief. The launch is Friday."
+    draft = dict(seed=config["seed"], revision=config["revision"], create=True, id="project.brief",
+                 workflow=dict(label="Project brief", sample=text, data_class="restricted",
+                               allowed_boundaries=["private"], routes=["private-economy", "private-standard"],
+                               complexity_characters=120, max_output_tokens=256, validator="nonempty"),
+                 examples=["Write a project brief"], minimum=.23, margin=.06, comparison=text)
+    plan, _ = call("/api/designer/preview", draft)
+    assert plan["automatic"]["workflow"] == "project.brief"
+    call("/api/designer/publish", draft)
+    reply, _ = call("/v1/chat/completions", {"model": "headpond.auto", "messages": [{"role": "user", "content": text}]})
+    assert reply["headpond_workflow"] == "project.brief" and reply["model"] == "demo-economy"
     print("Verified route selection, private escalation, attempt costs, outcome idempotency, and dashboard totals.")
 
 

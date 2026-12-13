@@ -6,7 +6,7 @@ An application or OpenClaw can name the workflow or ask Headpond to infer it loc
 
 The dashboard connects each run to its model calls, token use, estimated cost and review decision. **Cost per accepted result** includes spend on classification, retries and unsuccessful work. A reviewer or your application decides which results count as accepted.
 
-[Try the Docker demo](#docker-quickstart) · [Configure your own workflow](docs/workflows.md) · [Connect an application](docs/workflows.md#3-connect-an-application) · [Use OpenClaw](docs/openclaw.md) · [Watch the walkthrough](#watch-the-demo)
+[Try the Docker demo](#docker-quickstart) · [Design a workflow](docs/designer.md) · [Connect an application](docs/workflows.md#3-connect-an-application) · [Use OpenClaw](docs/openclaw.md) · [Watch the walkthrough](#watch-the-demo)
 
 ## How routing works
 
@@ -20,11 +20,13 @@ A completed reply that fails its check can go to one unused, approved second dep
 
 ## Where do I configure routing?
 
-Edit **one JSON policy on the Headpond host**. The gateway reads `HEADPOND_CONFIG` at startup and defaults to [config/demo.json](config/demo.json). Use the dashboard to try the loaded rules and review outcomes.
+Open **Workflow designer → New workflow** in the [local dashboard](http://127.0.0.1:8080/designer). Name the task, add example requests, select approved models and review a sample route. Publish to make the ID available immediately in applications and OpenClaw. No JSON editing or restart is needed for workflow changes.
+
+[Create your first workflow in five steps](docs/designer.md) · [Configure real providers](docs/designer.md#operator-setup-for-real-models) · [Restore a revision](docs/designer.md#edit-and-recover)
 
 | To do this | Start here |
 | --- | --- |
-| Define a workflow and choose its models | [Copy a working policy and change a route](docs/workflows.md). Set `deployments` to the model endpoints and `workflows` to the business rules. |
+| Define a workflow and choose its models | [Use the visual designer](docs/designer.md#build-a-project-brief) or [start from a host policy file](docs/workflows.md). |
 | Connect an application | [Send a request from your backend](docs/workflows.md#3-connect-an-application). Pass the workflow ID in `model` and task instructions plus source text in `messages`. |
 | Route free text | Send `headpond.auto`. [Configure which workflows intake may choose](docs/local-routing.md) with `intake.examples` and optionally a local LLM. |
 | Use an existing OpenClaw chat | [Install the skill on the execution host](docs/openclaw.md) and ask it to list available workflows. Only requests you direct to Headpond use the gateway. |
@@ -81,7 +83,7 @@ This independent demo uses [config/demo.json](config/demo.json) with three built
      --data '{"model":"ticket.triage","messages":[{"role":"user","content":"The login page is down after maintenance."}]}'
    ```
 
-Run `docker compose down` when finished. The named volume retains activity. If port 8080 is busy, run `HEADPOND_PUBLISHED_PORT=8081 docker compose up --build --wait` and use port 8081 in URLs. With Python 3.11 or later, you can alternatively run `python3 -m headpond` from the checkout.
+Run `docker compose down` when finished. The named volume retains activity and published workflows. If port 8080 is busy, run `HEADPOND_PUBLISHED_PORT=8081 docker compose up --build --wait` and use port 8081 in URLs. With Python 3.11 or later, you can alternatively run `python3 -m headpond` from the checkout.
 
 **Optional.** [Connect a real OpenAI-compatible endpoint](docs/environment-setup.md#connect-a-real-endpoint) or [try the OpenClaw skill](docs/openclaw.md). Keep this unauthenticated, single-machine preview on loopback.
 
@@ -146,9 +148,11 @@ Use Headpond when a team can define a repeatable job and decide what a usable an
 
 A platform team that primarily needs broad provider support, streaming, tenant authentication, quotas, or fleet-wide reliability should evaluate those requirements directly. Headpond’s working preview is a single-machine, unauthenticated, buffered-text gateway. Its configurable upstream adapter supports compatible chat-completion endpoints. The operator is responsible for verifying that a deployment labeled private actually stays within the approved network. Keep the preview bound to loopback.
 
-### Proposed visual workflow designer
+### Visual workflow designer
 
-Today operators edit JSON and restart the gateway. A proposed dashboard editor would let teams register models and prices, name a workflow, enter representative requests, set data boundaries, token limits and checks, compare routes and costs, then publish a versioned policy. Tenant authorization and budgets are also future work.
+[Preview a route and publish a versioned policy](docs/designer.md) using registered deployments. The designer shows how the sample reaches a model, when a second route is available and whether the local matcher recognizes the task. Previewing calls no providers. Run the workflow after publication to see measured usage and costs.
+
+The gateway starts from `HEADPOND_CONFIG` (default [config/demo.json](config/demo.json)). The operator manages endpoints and prices. Provider catalogs require a [designer token](docs/designer.md#operator-setup-for-real-models) for edits. Tenant authorization and budgets remain future work.
 
 ## Bring your own workflow
 

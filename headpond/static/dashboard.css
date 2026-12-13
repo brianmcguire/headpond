@@ -91,3 +91,24 @@ summary span { color: var(--muted); font-size: .82rem; margin-inline-start: 8px;
 #comparisons thead { background: var(--soft); }
 #comparisons tbody tr + tr { border-top: 1px solid var(--line); }
 #pair-output pre { padding: 10px; background: var(--field); }
+
+[hidden] { display: none !important; }
+.topbar nav, .actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.topbar nav { margin-right: auto; margin-left: 18px; }
+.topbar nav a { color: #cbe0d7; text-decoration: none; padding: 7px 12px; font-size: .9rem; font-weight: 650; border-radius: 7px; }
+.topbar nav a:hover, .topbar nav [aria-current] { background: #254749; color: #fff; }
+.link-button { color: var(--accent); border: 1px solid #afcac1; text-decoration: none; padding: 7px 12px; border-radius: 7px; font-weight: 700; }
+.link-button:hover { background: var(--soft); }
+@media(max-width:760px) {
+  .topbar-inner { flex-wrap: wrap; padding-block: 12px; gap: 8px; }
+  .topbar nav { order: 3; width: 100%; margin: 0; gap: 4px; }
+  .topbar nav a { padding: 6px 10px; }
+  .top-status { max-width: 50%; }
+  .filters label, select { min-width: 0; max-width: 100%; }
+}
+
+#connect { grid-column: 1 / -1; min-width: 0; }
+#connect summary { color: var(--accent); font-weight: 650; padding-bottom: 0; }
+#connect p { max-width: none; font-size: .9rem; }
+#connect h3 { margin-top: 16px; }
+#connect pre { padding: 12px; border-radius: 8px; background: var(--field); }

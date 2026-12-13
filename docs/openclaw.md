@@ -16,6 +16,10 @@ If automatic intake returns HTTP 422, the helper asks for an explicit workflow. 
 
 [Download the interactive sequence](diagrams/README.md) · [Define a custom workflow](workflows.md#4-add-your-own-business-use-case)
 
+## Use your own workflow
+
+[Create a workflow in the dashboard](designer.md) and select **Publish workflow**. Ask the helper to list workflows again, then use the new ID in your current chat. The helper reads the active catalog on every call. Updating the skill alone does not install or upgrade the local Headpond gateway.
+
 ## Start on the execution host
 
 1. Identify where the agent runs its Python helper. That process must reach Headpond on its own `127.0.0.1`. If your chat connects to a remote OpenClaw gateway, run these commands on the helper host. A sandbox or separate container has its own loopback network.
@@ -23,7 +27,7 @@ If automatic intake returns HTTP 422, the helper asks for an explicit workflow. 
 3. Install the [ClawHub skill](https://clawhub.ai/brianmcguire/skills/headpond) in the target agent's workspace. The helper requires Python 3 and permission to run locally. Add `--agent <agent-id>` to the commands when targeting a specific agent.
 
    ```sh
-   openclaw skills install @brianmcguire/headpond --version 1.0.10
+   openclaw skills install @brianmcguire/headpond --version 1.0.11
    openclaw skills info headpond
    ```
 

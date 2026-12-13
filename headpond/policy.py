@@ -85,7 +85,10 @@ def rate(value):
 
 
 def load_policy(path):
-    raw = json.loads(Path(path).read_text(encoding="utf-8"))
+    return parse_policy(json.loads(Path(path).read_text(encoding="utf-8")))
+
+
+def parse_policy(raw):
     revision = identifier(raw["revision"], "policy revision")
     deployments = {}
     for name, entry in raw["deployments"].items():

@@ -9,12 +9,15 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
 from .ledger import Ledger
-from .policy import load_policy
+from .designer import Designer
 from .intake import AUTO
 from .router import RequestError, compare, route
 
 STATIC = Path(__file__).with_name("static")
 ASSETS = {
+    "/designer": ("designer.html", "text/html; charset=utf-8"),
+    "/designer.js": ("designer.js", "text/javascript; charset=utf-8"),
+    "/designer.css": ("designer.css", "text/css; charset=utf-8"),
     "/": ("index.html", "text/html; charset=utf-8"),
     "/dashboard.css": ("dashboard.css", "text/css; charset=utf-8"),
     "/dashboard.js": ("dashboard.js", "text/javascript; charset=utf-8"),
@@ -25,7 +28,8 @@ MAX_BODY = 262_144
 
 
 class Server(ThreadingHTTPServer):
-    def __init__(self, address, policy, ledger):
+    def __init__(self, address, policy, ledger, designer=None):
+        self.designer = designer
         self.policy = policy
         self.ledger = ledger
         super().__init__(address, Handler)
@@ -83,7 +87,14 @@ class Handler(BaseHTTPRequestHandler):
             raise RequestError("local_only", "Use this preview from its localhost address.", 403)
         target = urlsplit(self.path)
         path = target.path
-        policy = self.server.policy
+        designer = self.server.designer
+        if designer and path.startswith("/api/designer"):
+            designer.authorize(self.headers.get("Authorization", ""))
+            if method == "GET" and path == "/api/designer":
+                return self.json_reply(200, designer.catalog())
+            if method == "POST" and path in ("/api/designer/preview", "/api/designer/publish", "/api/designer/restore"):
+                return self.json_reply(200, designer.apply(path.rsplit("/", 1)[1], self.read_body()))
+        policy = designer.active if designer else self.server.policy
         ledger = self.server.ledger
 
         if method == "GET":
@@ -102,7 +113,8 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/api/workflows":
                 return self.json_reply(200, {"revision": policy.revision, "demo": policy.demo,
                     "intake": {"id": AUTO, "classifier": policy.intake.classifier.model,
-                               "mode": policy.intake.mode, "cases": list(policy.intake.cases)}
+                               "mode": policy.intake.mode, "cases": list(policy.intake.cases),
+                               "sample_id": next(iter(policy.intake.examples))}
                               if policy.intake else None,
                     "workflows": [
                     {"id": item.id, "label": item.label, "data_class": item.data_class,
@@ -159,11 +171,14 @@ class Handler(BaseHTTPRequestHandler):
 
 def main():
     try:
-        policy = load_policy(os.environ.get("HEADPOND_CONFIG", "config/demo.json"))
+        seed = json.loads(Path(os.environ.get("HEADPOND_CONFIG", "config/demo.json")).read_text(encoding="utf-8"))
         ledger = Ledger(os.environ.get("HEADPOND_DB", "data/headpond.sqlite3"))
+        designer = Designer(seed, ledger, os.environ.get("HEADPOND_DESIGNER_TOKEN"),
+                            os.environ.get("HEADPOND_DESIGNER") == "off")
+        policy = designer.active
         host = os.environ.get("HEADPOND_HOST", "127.0.0.1")
         port = int(os.environ.get("HEADPOND_PORT", "8080"))
-        with Server((host, port), policy, ledger) as server:
+        with Server((host, port), policy, ledger, designer) as server:
             print(f"Headpond listening on {host}:{server.server_port} with policy {policy.revision}", flush=True)
             try:
                 server.serve_forever()

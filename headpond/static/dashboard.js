@@ -202,7 +202,14 @@ function setBusy(value) {
 
 function fillPrompt() {
   const selected = catalog.find((item) => item.id === byId("workflow").value);
-  byId("prompt").value = selected?.sample || (intake?.id === byId("workflow").value ? "Extract the total and tax from invoice INV-2045 for $108 including $8 tax." : "");
+  const id = byId("workflow").value;
+  const sample = selected?.sample || catalog.find(item => intake?.sample_id === item.id)?.sample || "";
+  byId("prompt").value = sample;
+  byId("chat-example").textContent = "Use Headpond with " + id +
+    ". Send the following text once and return the workflow, model and run ID.\n\n[Your approved request]";
+  byId("body-example").textContent = JSON.stringify({
+    model: id, messages: [{role: "user", content: sample || "[Your approved request]"}],
+  }, null, 2);
 }
 
 async function runPlayground(event) {
@@ -239,7 +246,7 @@ async function runDemos() {
     for (const item of catalog.filter((workflow) => workflow.mode === "demo")) {
       await send(item.id, item.sample);
       count += 1;
-      if (item.id === "summarize") {
+      if (item.id === "summarize" && item.sample.length < 180) {
         await send(item.id, item.sample + " " + item.sample);
         count += 1;
       }
@@ -356,11 +363,19 @@ async function start() {
     byId("mode-filter").addEventListener("change", () => refresh());
     byId("workflow-filter").addEventListener("change", () => refresh());
     byId("refresh").addEventListener("click", () => refresh());
+    const target = new URLSearchParams(location.search).get("workflow");
+    const current = catalog.find(item => item.id === target);
+    if (current) {
+      byId("workflow").value = current.id;
+      byId("workflow-filter").value = current.id;
+      byId("mode-filter").value = current.mode;
+      if (intake?.cases.includes(current.id)) byId("case").value = current.id;
+    }
     fillPrompt();
     setBusy(false);
-    announce(body.demo
+    announce((current ? current.id + " is active. " : "") + (body.demo
       ? "Execution deployments are simulated. Each classifier attempt identifies its own usage source."
-      : "Provider requests may incur charges. Estimated spend uses configured token prices.");
+      : "Provider requests may incur charges. Estimated spend uses configured token prices."));
     await refresh();
   } catch (error) {
     announce(error.message, true);

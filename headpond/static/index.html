@@ -11,6 +11,7 @@
   <header class="topbar">
     <div class="wrap topbar-inner">
       <a class="brand" href="/"><span class="mark" aria-hidden="true"></span>Headpond</a>
+      <nav><a href="/" aria-current="page">Dashboard</a><a href="/designer">Workflow designer</a></nav>
       <span class="label top-status" id="policy-status">Loading policy</span>
     </div>
   </header>
@@ -20,7 +21,8 @@
         <h1 id="title">Routing dashboard</h1>
         <p>See where requests go and what every attempt costs.</p>
       </div>
-      <button id="samples" class="primary" type="button" disabled>Run demo requests</button>
+      <div class="actions"><a class="secondary link-button" href="/designer?new">+ New workflow</a>
+      <button id="samples" class="primary" type="button" disabled>Run demo requests</button></div>
     </section>
     <p class="notice" id="notice" role="status"></p>
 
@@ -36,6 +38,15 @@
         <textarea id="prompt" rows="3" maxlength="32000" required></textarea>
         <button class="secondary" id="send" type="submit" disabled>Send request</button>
       </form>
+      <details id="connect">
+        <summary>Use this workflow in an app or OpenClaw</summary>
+        <h3>OpenClaw chat</h3>
+        <p>With the Headpond skill installed, use this prompt with your own approved text.</p>
+        <pre id="chat-example"></pre>
+        <h3>Application</h3>
+        <p>Send this body from your backend to <code>POST /v1/chat/completions</code> on this gateway.</p>
+        <pre id="body-example"></pre>
+      </details>
       <div id="response" class="response" hidden>
         <h3>Latest response</h3><pre id="response-body"></pre>
       </div>

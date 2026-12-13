@@ -1,6 +1,8 @@
 # Configure a business workflow and send the first request
 
-**Edit the JSON policy on the machine running Headpond.** The default is [config/demo.json](../config/demo.json). This guide creates `config/team.local.json` and selects it with `HEADPOND_CONFIG`. The dashboard lets you test the loaded policy and review results. The application or OpenClaw supplies the task and text.
+**Prefer a visual setup?** [Create, preview and publish in the dashboard](designer.md) without editing a file. Start there for a new business workflow. The instructions below are the alternative for operators who manage a base policy in source control.
+
+**File-based setup.** The default is [config/demo.json](../config/demo.json). This guide creates `config/team.local.json` and selects it with `HEADPOND_CONFIG`. The dashboard lets you test the loaded policy and review results. The application or OpenClaw supplies the task and text.
 
 ![A caller names a workflow or asks for local matching. A match goes through policy and validation. An uncertain match returns 422. Each attempted call contributes to workflow spend.](media/routing.png)
 

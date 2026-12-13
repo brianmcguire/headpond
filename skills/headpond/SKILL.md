@@ -1,6 +1,6 @@
 ---
 name: headpond
-description: LLM tokenomics for OpenClaw. Route text by business workflow, name the task or infer it locally, and track token use, retries and estimated cost per accepted result.
+description: LLM tokenomics for OpenClaw. Route text through business workflows configured in Headpond’s visual designer. Track model choices, tokens, retries and cost per accepted result.
 homepage: https://github.com/brianmcguire/headpond
 metadata: {"openclaw":{"requires":{"bins":["python3"]}}}
 ---
@@ -13,18 +13,17 @@ Headpond is an open-source gateway for LLM tokenomics. Ask OpenClaw to route a t
 
 [Download the interactive Archify diagrams](https://github.com/brianmcguire/headpond/tree/main/docs/diagrams) · [Watch the walkthrough](https://youtu.be/S5v2CVljuOM) · [See the OpenClaw request sequence](https://github.com/brianmcguire/headpond/blob/main/docs/openclaw.md#follow-one-request-from-chat)
 
-## Where to define business workflows
+## Create a workflow without editing JSON
 
-The operator edits one JSON file on the Headpond host. Start with the [team policy](https://github.com/brianmcguire/headpond/blob/main/config/workflows.example.json). Set these fields for each use case.
+The [visual workflow designer](https://github.com/brianmcguire/headpond/blob/main/docs/designer.md) runs in the Headpond dashboard. The skill calls the gateway and reads its live catalog. Install or update the gateway separately from the skill.
 
-| Field | What it controls |
-| --- | --- |
-| `deployments` | Model IDs, endpoints, data boundaries and token prices |
-| `workflows` | Stable task IDs, allowed boundaries, output limits and validation checks |
-| `routes` inside each workflow | One or two approved deployments in order, with an optional character threshold |
-| `intake.examples` | Which tasks can be inferred from text and examples of each |
+1. Start Headpond on the helper host using the instructions below. Open the dashboard at `http://127.0.0.1:8080` and choose **Workflow designer → New workflow**.
+2. Name the business task, check its ID, choose a data boundary and enter a synthetic sample. Your application or chat supplies the actual task instructions on each request.
+3. Use the ID directly, or enable **Include in automatic intake** and enter example requests, one per line. Automatic intake uses eligible private deployments only.
+4. Choose an approved primary model and an optional second deployment. Set a length threshold, output-token limit and response check. A failed validation can trigger one retry on an unused second route.
+5. Choose **Preview route** to check the plan without calling a provider. **Publish workflow** activates the ID immediately. Ask OpenClaw to list workflows again. Try the ID and match the returned run ID to the dashboard.
 
-The default local matcher uses your examples. An [optional local LLM](https://github.com/brianmcguire/headpond/blob/main/docs/local-routing.md#connect-a-real-local-llm) can classify requests instead. Automatic intake uses approved private routes and can ask for clarification. For a known task, pass its ID directly.
+Use **History** to restore a previous catalog. Operators manage deployment endpoints, prices and [designer access for real models](https://github.com/brianmcguire/headpond/blob/main/docs/designer.md#operator-setup-for-real-models) on the gateway. Keep operator tokens out of chat. The [optional local LLM](https://github.com/brianmcguire/headpond/blob/main/docs/local-routing.md#connect-a-real-local-llm) requires a live request to test its classification.
 
 ## Use Headpond from OpenClaw
 
@@ -41,7 +40,7 @@ cp -n config/workflows.example.json config/team.local.json
 HEADPOND_CONFIG=config/team.local.json HEADPOND_DB=data/team.sqlite3 python3 -m headpond
 ```
 
-After editing `config/team.local.json`, bump `revision` and restart with the same command. For Docker, use the [team policy mount](https://github.com/brianmcguire/headpond/blob/main/docs/workflows.md#1-load-a-working-policy). The default Compose demo loads a different catalog. If 8080 is busy, [set a matching port for the gateway and helper](https://github.com/brianmcguire/headpond/blob/main/docs/openclaw.md#use-another-local-port).
+This team policy already contains `project.brief` and `release.notes`. Edit them in the designer or choose a new ID for your own task. For Docker, use the [team policy mount](https://github.com/brianmcguire/headpond/blob/main/docs/workflows.md#1-load-a-working-policy). The default Compose demo loads a different catalog. If 8080 is busy, [set a matching port for the gateway and helper](https://github.com/brianmcguire/headpond/blob/main/docs/openclaw.md#use-another-local-port).
 
 In another terminal, install the skill for your agent. For an existing installation, use `openclaw skills update @brianmcguire/headpond` in place of the install command.
 
@@ -90,8 +89,6 @@ After review, record **Accept outcome** or **Reject outcome**. Cost per accepted
 ### How it compares
 
 LiteLLM offers multi-provider routing, fallbacks and a configurable Auto Router. Portkey offers conditional routing and retry policies. Headpond’s specific focus is a workflow owner’s decision about usable work. One local run links the approved route, the checks on each reply, and an explicit acceptance decision to the inference spent. Compare approaches using the same requests and acceptance criteria, and account for review effort. The preview uses deterministic rules and one optional validation escalation. The gateway also supports optional local intent classification and matched benchmark runs in its dashboard. Tenant budgets are future work. [Detailed comparison and pilot methodology](https://github.com/brianmcguire/headpond#how-this-compares-with-existing-routers)
-
-Today, edit workflows in JSON and test them in the dashboard. The [proposed visual designer](https://github.com/brianmcguire/headpond#proposed-visual-workflow-designer) would add guided editing and publishing.
 
 ## Agent instructions
 

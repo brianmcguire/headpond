@@ -63,6 +63,19 @@ def classify(intake, ledger, run_id, messages):
     return choice
 
 
+def plan_routes(workflow, automatic, length):
+    # Unlabeled input stays private even if the classifier mistakes its purpose.
+    routes = [d for d in workflow.routes if not automatic or d.boundary == "private"]
+    if not routes:
+        return []
+    candidates = [(routes[0], "workflow_default" if len(routes) == len(workflow.routes) else "private_intake")]
+    if len(routes) == 2 and workflow.complexity_characters is not None and length >= workflow.complexity_characters:
+        candidates = [(routes[1], "input_threshold")]
+    elif len(routes) == 2:
+        candidates.append((routes[1], "validation_escalation"))
+    return candidates
+
+
 def route(policy, ledger, body, *, pair=None, expected=None):
     workflow, messages, length, requested = validate_request(policy, body)
     automatic = workflow is None
@@ -77,16 +90,10 @@ def route(policy, ledger, body, *, pair=None, expected=None):
         ledger.finish(run_id, "policy_denied")
         raise RequestError("invalid_token_limit", "The requested output limit exceeds the inferred workflow cap.", 400, run_id)
     max_tokens = requested or workflow.max_output_tokens
-    # Unlabeled input stays private even if the classifier mistakes its purpose.
-    routes = [d for d in workflow.routes if not automatic or d.boundary == "private"]
-    if not routes:
+    candidates = plan_routes(workflow, automatic, length)
+    if not candidates:
         ledger.finish(run_id, "policy_denied")
         raise RequestError("policy_denied", "No eligible private deployment.", 403, run_id)
-    candidates = [(routes[0], "workflow_default" if len(routes) == len(workflow.routes) else "private_intake")]
-    if len(routes) == 2 and workflow.complexity_characters is not None and length >= workflow.complexity_characters:
-        candidates = [(routes[1], "input_threshold")]
-    elif len(routes) == 2:
-        candidates.append((routes[1], "validation_escalation"))
 
     for number, (deployment, reason) in enumerate(candidates, start=1):
         ledger.attempt(run_id, number, deployment, reason)
