@@ -19,7 +19,7 @@
   </header>
   <main class="wrap">
     <div class="intro">
-      <div><h1>Models</h1><p>Connect a model, set its token prices and use it in a workflow.</p></div>
+      <div><h1>Models</h1><p>Discover models, review token prices and connect a model to a workflow.</p></div>
       <button class="primary" id="new" type="button" hidden>+ Register model</button>
     </div>
     <p id="notice" role="status" hidden></p>
@@ -57,11 +57,8 @@ docker compose up --build --wait</pre>
             <label><input type="radio" name="boundary" value="hosted">Hosted<small>External HTTPS provider</small></label>
           </div>
         </fieldset>
-        <div class="pair">
-          <label>Deployment ID<input id="id" required pattern="[a-zA-Z0-9][a-zA-Z0-9_.\-]{0,79}" placeholder="local-fast" maxlength="80"></label>
-          <label>Model ID<input id="model" required maxlength="300" placeholder="Served model name"></label>
-        </div>
-        <label>Chat completions endpoint<input id="endpoint" type="url" required maxlength="2048" spellcheck="false" placeholder="http://127.0.0.1:11434/v1/chat/completions"></label>
+        <label>Provider<select id="preset"></select></label>
+        <label>API base URL or chat completions endpoint<input id="endpoint" type="url" required maxlength="2048" spellcheck="false" placeholder="http://127.0.0.1:11434/v1/chat/completions"></label>
         <p class="hint" id="endpoint-help"></p>
         <label>Authentication<select id="auth"></select></label>
         <div id="key-field" hidden>
@@ -69,7 +66,26 @@ docker compose up --build --wait</pre>
           <p class="hint">Encrypted on the gateway. After saving, you can replace or remove the key.</p>
         </div>
         <p class="hint" id="credential-help"></p>
+        <section class="lookup" aria-label="Provider models">
+          <div class="connect">
+            <button type="button" class="secondary" id="discover">Connect &amp; discover</button>
+            <small id="progress" role="status">Fetch models and available prices without sending a prompt.</small>
+          </div>
+          <div id="picker" hidden>
+            <label id="filter-label">Filter models<input id="filter" type="search" placeholder="Search by model ID"></label>
+            <label>Available models<select id="choices"></select></label>
+            <p class="hint" id="warning"></p>
+          </div>
+        </section>
+        <div class="pair">
+          <label>Deployment ID<input id="id" required pattern="[a-zA-Z0-9][a-zA-Z0-9_.\-]{0,79}" placeholder="local-fast" maxlength="80"></label>
+          <label>Model ID<input id="model" required maxlength="300" placeholder="Served model name"></label>
+        </div>
         <div class="price-head"><h3>Token pricing</h3><span>USD per 1M tokens</span></div>
+        <div id="quote" hidden>
+          <p class="hint" role="status" id="source"></p>
+          <button class="secondary" type="button" id="apply" hidden>Use suggested rates</button>
+        </div>
         <div class="pair prices">
           <label>Input price<input id="input" type="number" min="0" max="10000" step="any" inputmode="decimal" placeholder="Unknown"></label>
           <label>Output price<input id="output" type="number" min="0" max="10000" step="any" inputmode="decimal" placeholder="Unknown"></label>

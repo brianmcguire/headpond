@@ -98,7 +98,7 @@ class Handler(BaseHTTPRequestHandler):
             designer.authorize(self.headers.get("Authorization", ""))
             if method == "GET" and path == "/api/models":
                 return self.json_reply(200, designer.model_catalog())
-            if method == "POST" and path in ("/api/models/save", "/api/models/remove", "/api/models/test"):
+            if method == "POST" and path in ("/api/models/save", "/api/models/remove", "/api/models/test", "/api/models/discover"):
                 return self.json_reply(200, designer.model_action(path.rsplit("/", 1)[1], self.read_body()))
         if designer and path.startswith("/api/designer"):
             designer.authorize(self.headers.get("Authorization", ""))

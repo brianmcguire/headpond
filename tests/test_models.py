@@ -152,3 +152,28 @@ class ModelTests(unittest.TestCase):
             self.assertIn(err.exception.code, (401, 403))
         with urlopen(Request(base + "/api/models", headers={"Authorization": "Bearer " + self.token})) as response:
             self.assertEqual(len(json.load(response)["models"]), 3)
+
+    @patch("headpond.discovery.read", return_value='{"data":[{"id":"registered"}]}')
+    def test_discover_is_read_only_and_restricts_credentials(self, read):
+        body = self.ident() | dict(id="", endpoint=self.draft()["endpoint"], boundary="private",
+                                   key="", auth="none")
+        for changes in (dict(revision="old"), dict(boundary="hosted"), dict(auth="keep"),
+                        dict(key=self.token, auth="replace"), dict(token_env="PATH"),
+                        dict(endpoint="http://example.org/v1/chat/completions", auth="replace", key=self.secret)):
+            with self.assertRaises(RequestError):
+                self.editor.model_action("discover", body | changes)
+        read.assert_not_called()
+        self.editor.model_action("discover", body)
+        self.assertFalse(self.editor.registry)
+        self.assertEqual(self.editor.catalog()["history"], [])
+        if models.AESGCM:
+            self.editor.model_action("save", self.draft(auth="replace", key=self.secret))
+            saved = body | self.ident() | dict(auth="keep")
+            with self.assertRaises(RequestError):
+                self.editor.model_action("discover", saved | dict(endpoint="https://other.org/chat/completions"))
+            self.assertEqual(read.call_count, 1)
+            result = self.editor.model_action("discover", saved)
+            read.assert_called_with("http://127.0.0.1:19500/v1/models", self.secret)
+            self.assertNotIn(self.secret, json.dumps(result))
+            self.assertEqual(self.editor.active.revision, saved["revision"])
+        self.assertEqual(self.ledger.dashboard()["totals"]["runs"], 0)

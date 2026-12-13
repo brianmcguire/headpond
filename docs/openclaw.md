@@ -29,7 +29,7 @@ If automatic intake returns HTTP 422, the helper asks for an explicit workflow. 
 3. Install the [ClawHub skill](https://clawhub.ai/brianmcguire/skills/headpond) in the target agent's workspace. The helper requires Python 3 and permission to run locally. Add `--agent <agent-id>` to the commands when targeting a specific agent.
 
    ```sh
-   openclaw skills install @brianmcguire/headpond --version 1.0.12
+   openclaw skills install @brianmcguire/headpond --version 1.0.13
    openclaw skills info headpond
    ```
 

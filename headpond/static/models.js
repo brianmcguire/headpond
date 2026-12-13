@@ -93,7 +93,7 @@ function boundaryHelp() {
     "https://provider.example/v1/chat/completions";
   $("endpoint-help").textContent = local ?
     "Verify this server is private. For a model on the Docker Desktop host, use host.docker.internal. Use HTTPS for remote keys." :
-    "Use the full HTTPS URL for an OpenAI-compatible chat endpoint. Hosted models require an explicit workflow ID.";
+    "Use an HTTPS base URL such as https://provider.example/v1. Hosted models require an explicit workflow ID.";
 }
 
 function renderList() {
@@ -127,6 +127,9 @@ function renderList() {
 function edit(model, scroll = false) {
   selected = model;
   form.reset();
+  resetDiscovery();
+  suggestedId = "";
+  overrides.clear();
   $("key").value = "";
   $("form-title").textContent = model ? "Edit " + model.id : "Register model";
   $("save").textContent = model ? "Save changes" : "Register model";
@@ -142,6 +145,7 @@ function edit(model, scroll = false) {
   message();
   authOptions(true);
   boundaryHelp();
+  presets();
   pricing();
   changed(false);
   renderList();
@@ -160,23 +164,203 @@ function identity() {
   return {id: $("id").value.trim(), seed: catalog.seed, revision: catalog.revision};
 }
 
+const providers = {
+  private: [["Ollama", "http://127.0.0.1:11434/v1"], ["LM Studio", "http://127.0.0.1:1234/v1"]],
+  hosted: [["OpenAI", "https://api.openai.com/v1"], ["OpenRouter", "https://openrouter.ai/api/v1"]],
+};
+const rates = ["input", "output"];
+const initialHint = $("progress").textContent;
+let discovery, suggestedId;
+const automatic = new Set();
+const overrides = new Set();
+
+function presets() {
+  const options = providers[form.elements.boundary.value];
+  $("preset").replaceChildren(new Option("Custom · OpenAI-compatible", ""),
+    ...options.map(([label, base]) => new Option(label, base + "/chat/completions")));
+  matchPreset();
+}
+
+function matchPreset() {
+  $("preset").value = $("endpoint").value.trim();
+  if ($("preset").selectedIndex < 0) $("preset").value = "";
+}
+
+function normalizeEndpoint() {
+  const field = $("endpoint");
+  let url = field.value.trim().replace(/\/+$/, "");
+  if (!url || /[?#]/.test(url)) return;
+  if (/^https?:\/\/[^/]+$/i.test(url)) url += "/v1";
+  if (!url.endsWith("/chat/completions")) url += "/chat/completions";
+  field.value = url;
+  matchPreset();
+}
+
+function clearSuggested() {
+  for (const rate of automatic) $(rate).value = "";
+  automatic.clear();
+  $("quote").hidden = true;
+}
+
+function resetDiscovery() {
+  discovery = null;
+  $("picker").hidden = true;
+  $("filter").value = "";
+  $("choices").replaceChildren();
+  $("progress").textContent = initialHint;
+  $("progress").classList.remove("error");
+  $("discover").textContent = "Connect & discover";
+  clearSuggested();
+}
+
+function listChoices() {
+  const query = $("filter").value.toLowerCase().trim();
+  const matches = discovery.models.filter(m => m.id.toLowerCase().includes(query));
+  const prompt = matches.length ? "Choose a model (" + matches.length + ")" : "No matches";
+  $("choices").replaceChildren(new Option(prompt, ""), ...matches.map(m => new Option(m.id, m.id)));
+  const current = $("model").value.trim();
+  if (matches.some(m => m.id === current)) $("choices").value = current;
+}
+
+function suggestId(name) {
+  if (selected || ($("id").value && $("id").value !== suggestedId)) return;
+  const slug = name.replace(/[^A-Za-z0-9_.-]+/g, "-").replace(/^[^A-Za-z0-9]+/, "").slice(0, 74) || "model";
+  const used = new Set(["local-intake", "headpond.auto", ...catalog.models.map(m => m.id)]);
+  suggestedId = slug;
+  for (let i = 2; used.has(suggestedId); ++i) suggestedId = slug + "-" + i;
+  $("id").value = suggestedId;
+}
+
+function showQuote(apply = false) {
+  const name = $("model").value.trim();
+  const model = discovery?.models.find(m => m.id === name);
+  $("quote").hidden = !model;
+  if (!model) return;
+  let differs = false;
+  const display = rates.map(rate => {
+    const price = model[rate + "_usd_per_million"];
+    if (price === null) return rate + " unknown";
+    const field = $(rate);
+    if (apply || automatic.has(rate) || (!field.value && !overrides.has(rate) && name !== selected?.model)) {
+      if (field.value !== price) changed(true);
+      field.value = price;
+      automatic.add(rate);
+      overrides.delete(rate);
+    }
+    if (field.value === "" || Number(field.value) !== Number(price)) differs = true;
+    return rate + " $" + price;
+  });
+  const label = model.source ? model.source + " · " + display.join(" / ") + " per 1M" :
+    "No published rate for this model. Enter your own rates or leave them unknown.";
+  $("source").textContent = label + " · Checked " + new Date(discovery.checked_at).toLocaleString();
+  $("apply").hidden = !differs;
+  pricing();
+}
+
+function chooseModel(name) {
+  if (!name) { listChoices(); return; }
+  if (name !== $("model").value) {
+    if ($("model").value) {
+      if (overrides.size && !confirm("Switch models and discard the custom rates for this model?")) {
+        listChoices();
+        return;
+      }
+      overrides.clear();
+      for (const rate of rates) {
+        $(rate).value = name === selected?.model ? selected[rate + "_usd_per_million"] ?? "" : "";
+      }
+    }
+    clearSuggested();
+    $("model").value = name;
+    suggestId(name);
+    changed(true);
+  }
+  $("choices").value = name;
+  showQuote();
+}
+
+$("discover").onclick = () => {
+  normalizeEndpoint();
+  if (!$("endpoint").reportValidity() || !$("key").reportValidity()) return;
+  const data = {...identity(), id: selected?.id || "", endpoint: $("endpoint").value,
+    boundary: form.elements.boundary.value, auth: $("auth").value, key: $("key").value};
+  run(async () => {
+    $("progress").textContent = "Reading provider catalog…";
+    $("progress").classList.remove("error");
+    try {
+      discovery = await request("/api/models/discover", data);
+    } catch (error) {
+      $("progress").textContent = error.message;
+      $("progress").classList.add("error");
+      return;
+    }
+    const items = discovery.models;
+    const priced = items.filter(m => m.input_usd_per_million !== null && m.output_usd_per_million !== null);
+    $("progress").textContent = items.length + (items.length === 1 ? " model" : " models") +
+      " found · " + priced.length + " with both rates";
+    $("discover").textContent = "Refresh catalog";
+    $("picker").hidden = false;
+    $("filter").value = "";
+    $("filter-label").hidden = items.length <= 8;
+    $("warning").textContent = discovery.warning || "Choose a chat model. Verify prices for your plan and context length.";
+    listChoices();
+    if (items.length === 1 && !$("model").value) chooseModel(items[0].id);
+    else {
+      if (automatic.size) { clearSuggested(); changed(true); pricing(); }
+      showQuote();
+    }
+    $("choices").scrollIntoView({block: "nearest"});
+  });
+};
+$("filter").oninput = listChoices;
+$("filter").onkeydown = e => {
+  if (e.key === "Enter") {
+    e.preventDefault();
+    if ($("choices").options.length === 2) chooseModel($("choices").options[1].value);
+  }
+};
+$("choices").onchange = () => chooseModel($("choices").value);
+$("apply").onclick = () => showQuote(true);
+
 form.oninput = e => {
+  if (e.target.closest("#picker")) return;
   changed(true);
   message();
+  const field = e.target.id;
   if (e.target.name === "boundary") {
+    resetDiscovery();
+    if ($("preset").value) {
+      $("endpoint").value = "";
+      $("key").value = "";
+      authOptions();
+    }
     boundaryHelp();
+    presets();
     if (!selected && !$("key").value) authOptions(true);
   }
-  if (e.target === $("endpoint")) {
+  if (["preset", "endpoint", "auth", "key"].includes(field)) resetDiscovery();
+  if (field === "preset" || field === "endpoint") {
+    if (field === "preset") $("endpoint").value = $("preset").value;
+    else matchPreset();
     $("key").value = "";
-    authOptions();
+    authOptions(field === "preset" && !selected);
   }
-  if (e.target === $("auth")) showKey();
+  if (field === "auth") showKey();
+  if (field === "model") {
+    clearSuggested();
+    if (discovery) { listChoices(); showQuote(); }
+  }
+  if (rates.includes(field)) {
+    automatic.delete(field);
+    overrides.add(field);
+    showQuote();
+  }
   pricing();
 };
 form.onsubmit = event => {
   event.preventDefault();
   if (selected?.workflows.length && !confirm("Update this deployment for all listed workflows?")) return;
+  normalizeEndpoint();
   const data = {...identity(), create: !selected, model: $("model").value.trim(),
     endpoint: $("endpoint").value.trim(), boundary: form.elements.boundary.value,
     input_usd_per_million: $("input").value || null, output_usd_per_million: $("output").value || null,
@@ -188,7 +372,7 @@ form.onsubmit = event => {
     message("Model saved. Test the connection or select this deployment in a workflow.");
   });
 };
-$("new").onclick = () => { if (discard()) { edit(null, true); $("id").focus(); } };
+$("new").onclick = () => { if (discard()) { edit(null, true); $("preset").focus(); } };
 $("remove").onclick = () => {
   if (!confirm("Remove " + selected.id + " and its saved key? Older workflows requiring this deployment cannot be restored while it is missing.")) return;
   run(async () => {

@@ -30,10 +30,6 @@ def binding(seed, name, endpoint):
 def encrypt(token, secret, context):
     if AESGCM is None:
         raise ValueError("Install requirements.txt on the gateway to store API keys.")
-    if not isinstance(secret, str) or not re.fullmatch(r"[!-~]{1,4096}", secret):
-        raise ValueError("Enter a bearer key without spaces or line breaks.")
-    if secret == token:
-        raise ValueError("Use a provider key separate from your designer token.")
     salt, nonce = os.urandom(16), os.urandom(12)
     return salt + nonce + cipher(token, salt).encrypt(nonce, secret.encode(), context)
 
@@ -126,24 +122,38 @@ def prepare(seed, token, name, body, previous):
             raise ValueError("Prices must be nonnegative decimals or blank for unknown.")
     parse_deployments({name: entry})
     entry["model"].encode("utf-8")
-    auth = body["auth"]
+    secret = resolve_key(token, body, previous, local)
+    sealed = None
+    if secret:
+        if any(secret in value for value in (name, entry["model"])):
+            raise ValueError("Keep the provider key out of model names and endpoints.")
+        sealed = previous.sealed if body["auth"] == "keep" else encrypt(
+            token, secret, binding(seed, name, url))
+    return Registration(entry, sealed, secret)
+
+
+def resolve_key(token, body, previous, local):
+    url, auth = body["endpoint"], body["auth"]
     if auth != "none" and urlsplit(url).scheme == "http" and not local:
         raise ValueError("Use HTTPS to send a key beyond loopback or the Docker host.")
     if auth == "replace":
         secret = body["key"]
-        sealed = encrypt(token, secret, binding(seed, name, url))
-        if any(secret in str(value) for value in (name, url, entry["model"])):
-            raise ValueError("Keep the provider key out of model names and endpoints.")
-        return Registration(entry, sealed, secret)
-    if body["key"]:
+        if not isinstance(secret, str) or not re.fullmatch(r"[!-~]{1,4096}", secret):
+            raise ValueError("Enter a bearer key without spaces or line breaks.")
+        if secret == token:
+            raise ValueError("Use a provider key separate from your designer token.")
+        if secret in url:
+            raise ValueError("Keep the provider key out of the endpoint.")
+        return secret
+    if body["key"] != "":
         raise ValueError("Choose Replace key to enter a new credential.")
     if auth == "none":
-        return Registration(entry, None, None)
+        return None
     if auth != "keep" or not previous or not previous.secret:
         raise ValueError("Supply a new provider key or select no authentication.")
     if url != previous.entry["endpoint"]:
         raise ValueError("Re-enter the key for the new endpoint or explicitly remove authentication.")
-    return Registration(entry, previous.sealed, previous.secret)
+    return previous.secret
 
 
 def test_connection(name, registration):

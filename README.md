@@ -20,7 +20,9 @@ A completed reply that fails its check can go to one unused, approved second dep
 
 ## Connect your own models
 
-Open **Models** to register local and hosted OpenAI-compatible chat deployments. Enter a model ID, completion URL, optional bearer key and separate input and output prices. Check the sample cost as you type. Saving makes the deployment available in the workflow designer immediately. **Test connection** is optional and can incur charges.
+Open **Models**, choose a local or hosted provider, enter any required key and select **Connect & discover**. Pick a chat model from the list. Headpond suggests a deployment ID and fills in available input and output prices. Review the source, lookup time and sample cost, then select **Register model** to use it in the workflow designer.
+
+Start with Ollama, LM Studio, OpenAI, OpenRouter or a custom OpenAI-compatible endpoint. You can enter contract rates, leave missing prices unknown or configure a model manually. Discovery sends no prompt. The optional **Test connection** can incur charges.
 
 [Set up operator access and register a model](docs/models.md) · [Open the local model catalog](http://127.0.0.1:8080/models)
 

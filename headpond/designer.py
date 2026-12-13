@@ -6,7 +6,7 @@ import hmac
 import json
 from threading import Lock
 
-from . import models
+from . import discovery, models
 from .intake import AUTO
 from .ledger import new_id
 from .policy import identifier, parse_policy
@@ -207,14 +207,18 @@ class Designer:
         with self.lock:
             self.check_revision(body)
             try:
-                name = identifier(body.get("id"), "deployment ID")
+                name = body.get("id")
+                if action != "discover" or name != "":
+                    identifier(name, "deployment ID")
                 if name in self.seed["deployments"]:
                     raise ValueError("Host deployments are read-only. Choose a new ID.")
                 previous = self.registry.get(name)
                 if action in ("remove", "test"):
                     if not previous or set(body) != {"id", "seed", "revision"}:
                         raise ValueError("Choose a saved dashboard deployment.")
-                if action == "test":
+                if action == "discover":
+                    secret = discovery.authorize(body, self.token, previous)
+                elif action == "test":
                     registration = previous
                 else:
                     return self.change_model(action, name, body, previous)
@@ -223,6 +227,8 @@ class Designer:
             except ValueError as error:
                 raise RequestError("invalid_model", str(error)) from error
         # Never hold the publication lock during network I/O.
+        if action == "discover":
+            return discovery.discover(body["endpoint"], body["boundary"], secret)
         return models.test_connection(name, registration)
 
     def change_model(self, action, name, body, previous):

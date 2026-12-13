@@ -1,6 +1,6 @@
 ---
 name: headpond
-description: LLM tokenomics for OpenClaw. Route requests through business workflows using local and hosted models configured in the Headpond dashboard. Track tokens, retries and cost per accepted result.
+description: LLM tokenomics for OpenClaw. Discover local and hosted models and available token prices in Headpond’s dashboard. Route requests by business workflow. Track tokens, retries and cost per accepted result.
 homepage: https://github.com/brianmcguire/headpond
 metadata: {"openclaw":{"requires":{"bins":["python3"]}}}
 ---
@@ -15,9 +15,11 @@ Headpond is an open-source gateway for LLM tokenomics. Ask OpenClaw to route a t
 
 ## Connect a local or hosted model
 
-Open **Models** in the Headpond dashboard to register an OpenAI-compatible model, set the endpoint and enter separate input and output prices per million tokens. The gateway can store an encrypted bearer key. Saving makes no inference call. **Test connection** sends a small request that can incur provider charges.
+In the Headpond dashboard, open **Models**, choose a provider and enter any required key there. Select **Connect & discover** and pick a chat model. Headpond suggests a deployment ID and fills in available prices per million input and output tokens. Review the source and sample cost, adjust for your contract or local costs, then choose **Register model**. Missing rates stay unknown. Manual entry also works.
 
-[Enable operator access and register your model](https://github.com/brianmcguire/headpond/blob/main/docs/models.md). Choose **Create workflow with this model** to start with the deployment selected. Keep provider keys and designer tokens out of chat. The skill discovers published workflow IDs and sends your approved text to the local gateway. Update the gateway separately to get the new page.
+**Refresh catalog** preserves your saved rates. Choose **Use suggested rates** and save to accept a change. Discovery sends no prompt. **Test connection** sends a small request that can incur provider charges.
+
+[Enable operator access and register your model](https://github.com/brianmcguire/headpond/blob/main/docs/models.md). Choose **Create workflow with this model** to start with the deployment selected. Keep provider keys and designer tokens out of chat. The skill discovers published workflow IDs and sends your approved text to the local gateway. Update the gateway separately to enable model discovery.
 
 ## Create a workflow without editing JSON
 
