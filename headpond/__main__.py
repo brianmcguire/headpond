@@ -11,6 +11,7 @@ from urllib.parse import parse_qs, urlsplit
 from .ledger import Ledger
 from .designer import Designer
 from .intake import AUTO
+from .preview import parse_limit, preflight
 from .router import RequestError, compare, route
 
 STATIC = Path(__file__).with_name("static")
@@ -23,16 +24,20 @@ ASSETS = {
     "/designer.js": ("designer.js", "text/javascript; charset=utf-8"),
     "/designer.css": ("designer.css", "text/css; charset=utf-8"),
     "/": ("index.html", "text/html; charset=utf-8"),
+    "/planner.js": ("planner.js", "text/javascript; charset=utf-8"),
+    "/planner.css": ("planner.css", "text/css; charset=utf-8"),
     "/dashboard.css": ("dashboard.css", "text/css; charset=utf-8"),
     "/dashboard.js": ("dashboard.js", "text/javascript; charset=utf-8"),
 }
 LOCAL_HOST = re.compile(r"(?:localhost|127\.0\.0\.1|\[::1\])(?::[0-9]{1,5})?\Z")
+RECEIPT_PATH = re.compile(r"/api/runs/([a-f0-9]{32})/receipt\Z")
 OUTCOME_PATH = re.compile(r"/api/runs/([a-f0-9]{32})/outcome\Z")
 MAX_BODY = 262_144
 
 
 class Server(ThreadingHTTPServer):
-    def __init__(self, address, policy, ledger, designer=None):
+    def __init__(self, address, policy, ledger, designer=None, *, estimate_limit=None):
+        self.estimate_limit = estimate_limit
         self.designer = designer
         self.policy = policy
         self.ledger = ledger
@@ -114,6 +119,12 @@ class Handler(BaseHTTPRequestHandler):
                 mode = "disabled" if designer.disabled and designer.token else "unlock" if designer.token else "setup"
                 return self.json_reply(200, {"mode": mode, "designer": "disabled" if designer.disabled else
                                             "unlock" if designer.token else "demo"})
+            receipt_match = RECEIPT_PATH.fullmatch(path)
+            if receipt_match:
+                receipt = ledger.receipt(receipt_match[1])
+                if receipt is None:
+                    raise RequestError("unknown_run", "That request was not found.", 404)
+                return self.json_reply(200, receipt)
             if path == "/healthz":
                 with ledger.connection() as db:
                     db.execute("SELECT 1 FROM runs LIMIT 1").fetchone()
@@ -128,6 +139,7 @@ class Handler(BaseHTTPRequestHandler):
                 ]})
             if path == "/api/workflows":
                 return self.json_reply(200, {"revision": policy.revision, "demo": policy.demo,
+                    "estimate_limit_nano": self.server.estimate_limit,
                     "intake": {"id": AUTO, "classifier": policy.intake.classifier.model,
                                "mode": policy.intake.mode, "cases": list(policy.intake.cases),
                                "sample_id": next(iter(policy.intake.examples))}
@@ -144,13 +156,18 @@ class Handler(BaseHTTPRequestHandler):
                 if mode not in ("demo", "openai"):
                     raise RequestError("invalid_mode", "Choose demo or openai.")
                 return self.json_reply(200, ledger.dashboard(workflow, mode))
+        limit = self.server.estimate_limit
+        if method == "POST" and path == "/api/preview":
+            return self.json_reply(200, preflight(policy, self.read_body(), limit, inspect=True))
         if method == "POST" and path == "/api/comparisons":
             body = self.read_body()
             if set(body) != {"workflow"}:
                 raise RequestError("invalid_case", "Supply one configured comparison workflow.")
-            return self.json_reply(200, compare(policy, ledger, body["workflow"]))
+            result = compare(policy, ledger, body["workflow"],
+                             check=lambda request: preflight(policy, request, limit))
+            return self.json_reply(200, result)
         if method == "POST" and path == "/v1/chat/completions":
-            run_id, response = route(policy, ledger, self.read_body())
+            run_id, response = route(policy, ledger, preflight(policy, self.read_body(), limit))
             return self.json_reply(200, response, run_id)
         outcome_match = OUTCOME_PATH.fullmatch(path)
         if method == "PUT" and outcome_match:
@@ -194,13 +211,15 @@ def main():
         policy = designer.active
         host = os.environ.get("HEADPOND_HOST", "127.0.0.1")
         port = int(os.environ.get("HEADPOND_PORT", "8080"))
-        with Server((host, port), policy, ledger, designer) as server:
+        configured = os.environ.get("HEADPOND_MAX_ESTIMATE_USD")
+        limit = parse_limit(configured) if configured is not None else None
+        with Server((host, port), policy, ledger, designer, estimate_limit=limit) as server:
             print(f"Headpond listening on {host}:{server.server_port} with policy {policy.revision}", flush=True)
             try:
                 server.serve_forever()
             except KeyboardInterrupt:
                 pass
-    except (KeyError, TypeError, ValueError, OSError, sqlite3.Error) as error:
+    except (KeyError, TypeError, ValueError, OSError, sqlite3.Error, RequestError) as error:
         raise SystemExit(f"Headpond could not start: {error}") from error
 
 

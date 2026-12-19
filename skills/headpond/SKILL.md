@@ -30,6 +30,10 @@ With the gateway running, [install the skill and try it in chat](https://github.
 
 [Download the interactive Archify diagrams](https://github.com/brianmcguire/headpond/tree/main/docs/diagrams) · [Watch the walkthrough](https://youtu.be/S5v2CVljuOM) · [See the OpenClaw request sequence](https://github.com/brianmcguire/headpond/blob/main/docs/openclaw.md#follow-one-request-from-chat)
 
+## Preview the cost before running a workflow
+
+With a matching gateway, ask OpenClaw to preview a request, show the eligible models and estimated cost including retries, then stop. Review the plan before requesting execution. Ask for the receipt by run ID to check the total tokens and cost across all attempts, even after the reviewer records an outcome. Estimates can differ from actual charges.
+
 ## Connect a local or hosted model
 
 In the Headpond dashboard, open **Models**, choose a provider and enter any required key there. Select **Connect & discover** and pick a chat model. Headpond suggests a deployment ID and fills in available prices per million input and output tokens. Review the source and sample cost, adjust for your contract or local costs, then choose **Register model**. Missing rates stay unknown. Manual entry also works.
@@ -115,6 +119,10 @@ When asked which Headpond workflows are available, run the following read-only c
 ```bash
 python3 "{baseDir}/scripts/headpond_call.py" --list-workflows
 ```
+
+When the user asks for an estimate or route preview, use `--preview` with the same JSON on stdin as `--stdin-json`. Report the route, boundary, possible retry, estimated cost, policy revision and decision, then stop. Never substitute execution for a failed preview. If the user sets an estimate limit, pass `--max-estimate-usd` with that decimal amount on both preview and execution. Never raise or remove the requested limit. When asked to run a reviewed preview, keep the exact workflow and text, pass `--revision` with its revision and respect the approved amount. Stop on any mismatch, unknown price under a limit, or refusal.
+
+When asked for a receipt, pass `--receipt` and the 32-character lowercase hexadecimal run ID. Read the recorded attempts and review state without resending the request. Report `cost_nano` divided by 1,000,000,000 as estimated USD. Keep missing amounts unknown. On successful execution use `receipt` for run totals and `usage` only for the final call. Always distinguish validation from acceptance. If the gateway lacks receipt support, say so.
 
 Use `headpond.auto` only when the user requests automatic intake. Report the returned `resolved_workflow` alongside the serving model and run ID. If intake abstains, ask the user to choose an explicit workflow before sending another request.
 

@@ -115,6 +115,7 @@ def route(policy, ledger, body, *, pair=None, expected=None):
                 "model": completion.provider_model or deployment.model,
                 "choices": [{"index": 0, "message": {"role": "assistant", "content": completion.content},
                              "finish_reason": completion.finish_reason}],
+                "headpond_receipt": ledger.receipt(run_id),
             }
             if automatic:
                 answer["headpond_workflow"] = workflow.id
@@ -126,14 +127,19 @@ def route(policy, ledger, body, *, pair=None, expected=None):
     raise RequestError("validation_failed", "No allowed deployment passed workflow validation.", 502, run_id)
 
 
-def compare(policy, ledger, alias):
+def compare(policy, ledger, alias, *, check=None):
     intake = policy.intake
     if intake is None or not isinstance(alias, str) or alias not in intake.cases:
         raise RequestError("unknown_case", "Choose a configured comparison case.", 404)
     pair = new_id()
     arms = {}
-    for strategy, target in (("explicit", alias), ("automatic", AUTO)):
-        body = {"model": target, "messages": [{"role": "user", "content": intake.cases[alias]}]}
+    requests = {strategy: {"model": target, "messages": [{"role": "user", "content": intake.cases[alias]}]}
+                for strategy, target in (("explicit", alias), ("automatic", AUTO))}
+    # Check both arms before either can incur cost.
+    if check:
+        for body in requests.values():
+            check(body)
+    for strategy, body in requests.items():
         try:
             run_id, response = route(policy, ledger, body, pair=pair, expected=alias)
             arms[strategy] = {"run_id": run_id, "content": response["choices"][0]["message"]["content"]}

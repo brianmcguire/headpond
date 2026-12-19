@@ -18,6 +18,12 @@ The dashboard connects each run to its model calls, token use, estimated cost an
 
 [Try the Docker demo](#docker-quickstart) · [Register a model](docs/models.md) · [Design a workflow](docs/designer.md) · [Connect an application](docs/workflows.md#3-connect-an-application) · [Use OpenClaw](docs/openclaw.md) · [Watch the walkthrough](#watch-the-demo)
 
+## Check costs before and after an agent runs
+
+Choose a workflow and click **Preview route** to see eligible models, data boundaries and the estimated cost including retries. No model runs during preview. Use **Plan a budget for retries** to set a per-request amount. The operator can set a stricter gateway limit. These limits check estimates, and actual charges can differ.
+
+After execution, **Run receipt** shows every attempt and its cost. Recording the business outcome is a separate step. [Try the local walkthrough, OpenClaw commands and API](docs/agent-costs.md).
+
 ## How routing works
 
 [![An application or OpenClaw supplies a workflow ID or requests local classification. An uncertain match stops for clarification. Headpond applies policy, validates the model reply and tracks spend across attempts.](docs/media/routing.png)](docs/workflows.md)
@@ -125,7 +131,7 @@ The inbound API accepts buffered text at `POST /v1/chat/completions`. Put the wo
 | `ticket.triage` | Start on private economy. A failed output check can escalate once to private standard. | JSON with an allowed category and priority. The local fixture returns a high-priority incident. |
 | `invoice.extract` | Start on private economy. Both eligible deployments are private. | A nonempty invoice ID, numeric subtotal, tax and total, and amounts that reconcile. A separate acceptance decision captures business use. |
 
-Once Headpond starts a run, it records the policy revision and gives the run an ID. Each dispatch records a reason such as `workflow_default`, `input_threshold`, or `validation_escalation`. A threshold can select the second deployment immediately. An upstream timeout or HTTP failure ends the run with a provider error, since the first call may already have incurred cost. A successful response includes the serving model and an `X-Headpond-Run-Id` header. Its usage describes the final attempt. Open the run in the dashboard for the complete accounting. [Demo policy](config/demo.json) · [Routing implementation](headpond/router.py)
+Once Headpond starts a run, it records the policy revision and gives the run an ID. Each dispatch records a reason such as `workflow_default`, `input_threshold`, or `validation_escalation`. A threshold can select the second deployment immediately. An upstream timeout or HTTP failure ends the run with a provider error, since the first call may already have incurred cost. A successful response includes the serving model and an `X-Headpond-Run-Id` header. Its `usage` describes the final attempt. The `headpond_receipt` includes every attempt. [Demo policy](config/demo.json) · [Routing implementation](headpond/router.py)
 
 ## What the dashboard tells you
 
@@ -133,7 +139,7 @@ Once Headpond starts a run, it records the policy revision and gives the run an 
 | --- | --- |
 | Which models did this workflow actually use? | Filter by workflow and usage mode. **Attempts by deployment** includes additional calls made after a failed validation. |
 | Why did a request take two calls? | Expand the run under **Recent requests**. Inspect the policy revision, deployment, boundary, selection reason, latency, validation status, tokens, and cost of each attempt. |
-| How much inference did accepted work consume? | **Spend / accepted so far** divides the cost of every attempt in the filtered population by the number of runs explicitly accepted. Failed attempts, rejected work, and work awaiting review still contribute spend. |
+| How much inference did accepted work consume? | **Cost per accepted result** divides the cost of every attempt in the filtered population by the number of runs explicitly accepted. Failed attempts, rejected work, and work awaiting review still contribute spend. |
 | How complete is that number? | The dashboard reports metered and priced attempt counts. The unit-cost metric is unavailable if any attempt lacks pricing or no result has been accepted. Keep simulated and provider-reported usage in separate comparisons. |
 
 For each metered attempt, estimated USD equals `(input tokens × input rate + output tokens × output rate) / 1,000,000`. Rates are configured per deployment in USD per million tokens. Cached input is a subset of input and currently uses the same input rate. The ledger stores routing and usage metadata, including the rates used, and omits message bodies and generated text. A configured upstream still receives the messages it processes.
@@ -170,7 +176,7 @@ A platform team that primarily needs broad provider support, streaming, tenant a
 
 [Preview a route and publish a versioned policy](docs/designer.md) using registered deployments. The designer shows how the sample reaches a model, when a second route is available and whether the local matcher recognizes the task. Previewing calls no providers. Run the workflow after publication to see measured usage and costs.
 
-The gateway starts from `HEADPOND_CONFIG` (default [config/demo.json](config/demo.json)). The operator manages endpoints and prices. Provider catalogs require a [designer token](docs/designer.md#operator-setup-for-real-models) for edits. Tenant authorization and budgets remain future work.
+The gateway starts from `HEADPOND_CONFIG` (default [config/demo.json](config/demo.json)). The operator manages endpoints and prices. Provider catalogs require a [designer token](docs/designer.md#operator-setup-for-real-models) for edits. Shared budget reservations and tenant authorization remain future work.
 
 ## Bring your own workflow
 

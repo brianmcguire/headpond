@@ -3,6 +3,7 @@ services:
     build: .
     init: true
     environment:
+      - HEADPOND_MAX_ESTIMATE_USD
       - HEADPOND_DESIGNER_TOKEN
       - HEADPOND_DESIGNER
     ports:

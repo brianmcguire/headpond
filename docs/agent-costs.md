@@ -1,0 +1,65 @@
+# Preview a route and read its receipt
+
+An agent can ask two different questions. **What could this request cost?** Preview the route before calling a model. **What did the run consume?** Look up the receipt after execution, including classification and retries. A separate review determines whether the result counts as accepted.
+
+## Try it without credentials
+
+1. Start the [gateway](../README.md#docker-quickstart) using the default demo policy. To use Python 3.11+ from this checkout, run `python3 -m headpond` and leave the terminal open.
+2. Open [the dashboard with the retry example selected](http://127.0.0.1:8080/?workflow=invoice.extract). Leave the sample text as provided. This demonstration uses synthetic responses and prices.
+3. Enter `0.001` under **Limit (USD)** and click **Preview route**. The estimate of $0.0028598 includes the possible retry. Sending is blocked. The preview adds no runs or attempts.
+4. With the demo policy, set the limit to `0.005` and preview again. If both private deployments fit and you want to run the sample, click **Send request** once.
+5. Check **Run receipt**. The first reply failed validation after 40 tokens. The second passed after 64. Together the calls used 104 tokens at an estimated cost of $0.0005566. The initial estimate allowed for the full output cap on each attempt. The difference between estimate and metered usage is not a saving.
+6. Check the response against the input and choose **Accept outcome** or **Reject outcome**. Open **View JSON receipt** to see the updated decision. On a fresh ledger, one acceptance makes **Cost per accepted result** $0.0005566. Rejected and failed work still contributes spend.
+
+![Two private attempts and a limit checked before dispatch](media/route-estimate.png)
+
+![The completed receipt with validation status and a separate review decision](media/run-receipt.png)
+
+## Plan for retries
+
+Expand **Plan a budget for retries**. Set the remaining budget, number of requests and expected percentage that will need one additional execution attempt. With $50 left, 1,000 requests and a 10% retry rate, plan for 1,100 attempts. This yields $0.045454545 per attempt and $0.05 per request. **Use per-request amount** fills the request form without sending anything. It does not reserve funds. Classifier charges, tools, reviewer time and other overhead need separate planning.
+
+## Set an operator limit
+
+From an existing checkout, choose one startup command. Keep any existing configuration and data paths. The example sets a five-cent estimate limit per workflow request.
+
+```sh
+HEADPOND_MAX_ESTIMATE_USD=0.05 python3 -m headpond
+```
+
+```sh
+HEADPOND_MAX_ESTIMATE_USD=0.05 docker compose up --build --wait
+```
+
+The dashboard displays the operator limit. Supply it on each startup. An unset limit preserves the previous behavior. Zero blocks positive estimates. The stricter of the operator and request limits wins. Unknown prices block execution under a limit. When comparing routes the gateway checks each arm separately before either runs. The form's optional limit applies only to **Send request**. The operator setting covers workflow calls, including demo and comparison requests. It excludes the operator's separate **Test connection** diagnostic.
+
+An estimate uses one input token per four UTF-8 content bytes rounded up, four tokens per message and three per request for formatting. It assumes the output limit on every eligible execution attempt. Actual tokenization, provider fees and billing can differ. **This controls the estimate per request.** It does not impose a cumulative spending cap, reserve a shared budget, authenticate a reviewer or queue approvals.
+
+For automatic intake, the embedded classifier can match locally during preview. If a policy needs a model call to classify the text, a preview or estimate-limited automatic request stops with HTTP 422. Keep the original data boundary and ask the operator to choose an appropriate explicit workflow. Explicit workflows can allow hosted models.
+
+## Use the OpenClaw helper
+
+The preview build needs both the gateway and the matching skill from this checkout. Run the following commands from the project root in a second terminal. The sample uses the default demo policy.
+
+```sh
+helper=skills/headpond/scripts/headpond_call.py
+python3 "$helper" --list-workflows
+echo '{"workflow":"summarize","text":"Summarize the project update."}' | python3 "$helper" --preview --max-estimate-usd 0.01
+```
+
+Check the model, boundary, retry, revision and `decision`. For the default unchanged policy only, after you decide to run the request, use the returned revision.
+
+```sh
+echo '{"workflow":"summarize","text":"Summarize the project update."}' | python3 "$helper" --stdin-json --revision demo-intake-v2 --max-estimate-usd 0.01
+```
+
+Read the saved receipt later with `python3 "$helper" --receipt RUN_ID`, replacing `RUN_ID` with the returned ID. This lookup never replays the task. A policy revision check catches changes to that revision label. It is not a signed approval or a binding quote.
+
+## Call from an application
+
+- Send the normal chat body to `POST /api/preview`. Inspect `routes`, `estimated_cost_nano`, `revision`, `limit_nano` and `decision` (`no_limit`, `within_limit`, `over_limit` or `unpriced`). The gateway receives your text but makes no model calls and writes no run.
+- After review, send the same body to `POST /v1/chat/completions`. Optional fields are `headpond_policy_revision` and `headpond_max_estimate_usd` (decimal string, up to nine fractional digits, below $1 million). A changed revision, unknown cost under a limit or an over-limit plan returns HTTP 409 before dispatch. Do not automatically resubmit.
+- The final completion's `usage` is unchanged. Use `headpond_receipt` for totals across all attempts. For a failed call, check the `X-Headpond-Run-Id` response header. Look up a run with `GET /api/runs/{run_id}/receipt` even if it has left the dashboard’s recent list.
+- Divide `cost_nano` by 1,000,000,000 for USD. Missing usage or pricing leaves the corresponding total unknown. Each attempt reports its usage source. The receipt omits request and reply text, provider credentials and endpoint URLs. Review the response while it is available. The receipt cannot reproduce it.
+
+Use this preview on trusted loopback only. Keep provider keys and designer tokens out of agent prompts.

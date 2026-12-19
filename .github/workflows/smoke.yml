@@ -20,6 +20,10 @@ jobs:
       - name: Verify adapter and policy contracts
         run: |
           "$RUNNER_TEMP/headpond-tests/bin/python" -m unittest discover -s tests
+      - name: Check dashboard scripts and retry planner
+        run: |
+          node --check headpond/static/dashboard.js
+          node --test tests/planner.test.js
       - name: Validate and start the quickstart
         run: |
           docker compose config --quiet

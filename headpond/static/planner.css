@@ -1,0 +1,28 @@
+#planner { margin-top: 20px; padding-block: 8px; }
+#planner summary { font-weight: 700; color: var(--accent); }
+#planner p, #planner dt { font-size: .88rem; color: var(--muted); }
+#planner .plan-fields, #planner dl {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin: 14px 0;
+}
+#planner label { display: flex; flex-direction: column; justify-content: space-between; gap: 5px; }
+#planner input {
+  min-width: 0;
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  color: var(--ink);
+  font: 400 1rem/1.4 "Avenir Next", "Trebuchet MS", sans-serif;
+}
+#planner dl { padding: 12px; background: var(--soft); border-radius: 8px; }
+#planner dd { margin: 2px 0 0; font-size: 1.2rem; font-weight: 700; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+#planner .plan-error { color: var(--danger); }
+#planner button { margin: 12px 0; white-space: normal; }
+@media (max-width: 645px) {
+  #planner .plan-fields, #planner dl { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  #planner dl div { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+  #planner dd { font-size: 1rem; text-align: right; }
+}

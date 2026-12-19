@@ -117,6 +117,32 @@ class Ledger:
         with self.connection() as db:
             db.execute("UPDATE runs SET status=? WHERE id=?", (status, run_id))
 
+    def receipt(self, run_id):
+        """Return one run's metering and review state without provider or message payloads."""
+        with self.connection() as db:
+            db.execute("BEGIN")
+            run = db.execute("""
+                SELECT r.id AS run_id, r.workflow, coalesce(c.strategy, 'explicit') AS strategy,
+                       r.policy_revision AS revision, r.status, r.outcome, r.mode
+                FROM runs r LEFT JOIN routing_context c ON c.run_id=r.id
+                WHERE r.id=?
+            """, (run_id,)).fetchone()
+            if run is None:
+                return None
+            attempts = [dict(row) for row in db.execute("""
+                SELECT number, deployment, model, boundary, reason, status, usage_source,
+                       input_tokens, output_tokens, cost_nano
+                FROM attempts WHERE run_id=? ORDER BY number
+            """, (run_id,))]
+
+        # A known subtotal is not a total. A missing price need not hide token counts.
+        receipt = dict(run, attempts=attempts)
+        complete = attempts and run["status"] not in ("running", "interrupted")
+        for field in ("input_tokens", "output_tokens", "cost_nano"):
+            values = [attempt[field] for attempt in attempts]
+            receipt[field] = sum(values) if complete and None not in values else None
+        return receipt
+
     def outcome(self, run_id, outcome):
         with self.connection() as db:
             updated = db.execute(

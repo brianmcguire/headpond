@@ -81,10 +81,10 @@ function updateTotals(totals) {
   const total = totals.input_tokens === null ? null : totals.input_tokens + totals.output_tokens;
   byId("metrics").replaceChildren(
     metric("Requests", number.format(totals.runs)),
-    metric("Input + output tokens", tokens(total)),
+    metric(totals.measured === totals.attempts ? "Input + output tokens" : "Metered tokens only", tokens(total)),
     metric(knownCost ? "Estimated inference spend" : "Spend on priced attempts", dollars(totals.cost_nano)),
     metric("Accepted outcomes", number.format(totals.accepted)),
-    metric("Spend / accepted so far", dollars(knownCost && totals.accepted ? totals.cost_nano / totals.accepted : null)),
+    metric("Cost per accepted result", dollars(knownCost && totals.accepted ? totals.cost_nano / totals.accepted : null)),
   );
 }
 
@@ -127,8 +127,14 @@ async function markOutcome(button, run, status) {
   try {
     await api("/api/runs/" + run + "/outcome", "PUT", { status });
     announce("Outcome recorded as " + status + ".");
+    const inReceipt = byId("receipt").contains(button);
+    if (currentReceipt?.run_id === run) {
+      currentReceipt.outcome = status;
+      renderCard(currentReceipt, false);
+    }
     await refresh();
-    document.getElementById("run-" + run)?.querySelector("summary")?.focus();
+    if (inReceipt) byId("receipt").querySelector("a").focus();
+    else document.getElementById("run-" + run)?.querySelector("summary")?.focus();
   } catch (error) {
     announce(error.message, true);
     buttons.forEach((item) => { item.disabled = false; });
@@ -153,15 +159,9 @@ function renderHistory(runs, focusRun) {
     details.append(node("p", (run.strategy === "automatic" ? "Inferred workflow" : "Explicit workflow") + (run.pair_id ? " · benchmark" : "") + " · " + run.data_class + " · " + run.policy_revision + " · " + run.id, "empty"));
     for (const attempt of run.attempts) details.append(attemptRow(attempt));
     if (run.status === "validated" && run.outcome === null) {
-      const options = node("div", undefined, "outcomes");
-      for (const [label, status] of [["Accept outcome", "accepted"], ["Reject outcome", "rejected"]]) {
-        const button = node("button", label, "secondary");
-        button.type = "button";
-        button.addEventListener("click", () => markOutcome(button, run.id, status));
-        options.append(button);
-      }
-      details.append(options);
+      details.append(outcomeButtons(run.id));
     }
+    details.append(receiptLink(run.id));
     return details;
   }));
 }
@@ -176,9 +176,120 @@ async function refresh(focusRun) {
     updateTotals(body.totals);
     renderMix(body.mix, body.totals.attempts);
     renderHistory(body.runs, focusRun);
+    const latest = body.runs.find(row => row.id === currentReceipt?.run_id);
+    if (latest && latest.outcome !== currentReceipt.outcome) {
+      currentReceipt.outcome = latest.outcome;
+      renderCard(currentReceipt, false);
+    }
     renderComparisons(body.comparisons);
   } catch (error) {
     if (request === refreshing) announce(error.message, true);
+  }
+}
+
+let currentPlan, currentReceipt;
+
+function requestBody(workflow, content) {
+  const body = { model: workflow, messages: [{ role: "user", content }] };
+  const amount = byId("estimate-limit").value.trim();
+  if (amount) body.headpond_max_estimate_usd = amount;
+  if (currentPlan) body.headpond_policy_revision = currentPlan.revision;
+  return body;
+}
+
+function resetPreview() {
+  currentPlan = null;
+  byId("route-plan").hidden = true;
+  byId("send").disabled = busy;
+}
+
+function renderCard(data, planning) {
+  const card = byId(planning ? "route-plan" : "receipt");
+  const blocked = ["over_limit", "unpriced"].includes(data.decision);
+  const total = planning ? data.estimated_cost_nano : data.cost_nano;
+  const header = node("header");
+  const mixed = data.mode === "demo" && data.attempts?.some(a => a.usage_source === "provider_reported");
+  const mode = mixed ? "Simulated execution + provider classifier" : data.mode === "demo" ? "Simulated" : "Provider";
+  header.append(node("h3", (planning ? "Route estimate" : "Run receipt") + " · " + data.workflow),
+    node("strong", total === null ? "Cost unknown" : dollars(total)));
+  card.replaceChildren(header);
+  card.hidden = false;
+  card.classList.toggle("blocked", blocked);
+  let note;
+  if (planning) {
+    const state = {
+      over_limit: "Over the " + dollars(data.limit_nano) + " limit. Sending blocked.",
+      unpriced: "Missing prices. Sending blocked.",
+      within_limit: "Within the " + dollars(data.limit_nano) + " limit.",
+      no_limit: "No estimate limit.",
+    }[data.decision];
+    note = state + " About " + tokens(data.estimated_input_tokens) + " input tokens and up to " +
+      tokens(data.max_output_tokens) + " output tokens per attempt. Includes any eligible retry.";
+  } else {
+    const count = data.input_tokens === null ? "Token total unknown" :
+      tokens(data.input_tokens + data.output_tokens) + " total tokens";
+    note = count + " · " + data.attempts.length + (data.attempts.length === 1 ? " attempt" : " attempts") +
+      " · " + (statuses[data.status] || data.status) + " · " + (data.outcome || "Awaiting review");
+  }
+  card.append(node("p", mode + " · " + note, "decision"));
+  for (const item of planning ? data.routes : data.attempts) {
+    const row = node("div", undefined, "run-row");
+    const left = node("div");
+    const description = planning && item.reason === "validation_escalation"
+      ? "Only if validation fails" : reasonLabels[item.reason];
+    left.append(node("strong", item.model + " · " + item.boundary),
+      node("small", description + (planning ? "" : " · " + (statuses[item.status] || item.status))));
+    const cost = planning ? item.estimated_cost_nano : item.cost_nano;
+    const right = node("div", cost === null ? "Cost unknown" : dollars(cost));
+    if (!planning) right.append(node("small", tokens(item.input_tokens) + " in / " + tokens(item.output_tokens) + " out"));
+    row.append(left, right);
+    card.append(row);
+  }
+  const foot = node("div", undefined, "run-foot");
+  if (planning) {
+    foot.append(node("small", "Policy " + data.revision + " · " + data.data_class +
+      " · " + (data.strategy === "automatic" ? "Private routes only" : "Explicit workflow") + " · No calls made"));
+  } else {
+    foot.append(receiptLink(data.run_id));
+    if (!data.outcome && data.status === "validated") foot.append(outcomeButtons(data.run_id));
+  }
+  card.append(foot);
+}
+
+function receiptLink(id) {
+  const link = node("a", "View JSON receipt ↗", "receipt-link");
+  link.href = "/api/runs/" + id + "/receipt";
+  link.target = "_blank";
+  link.rel = "noopener";
+  return link;
+}
+
+function outcomeButtons(runId) {
+  const options = node("div", undefined, "outcomes");
+  for (const [label, status] of [["Accept outcome", "accepted"], ["Reject outcome", "rejected"]]) {
+    const button = node("button", label, "secondary");
+    button.type = "button";
+    button.addEventListener("click", () => markOutcome(button, runId, status));
+    options.append(button);
+  }
+  return options;
+}
+
+async function previewRequest() {
+  if (busy || !byId("request-form").reportValidity()) return;
+  resetPreview();
+  showResult(null);
+  setBusy(true);
+  try {
+    const {body} = await api("/api/preview", "POST", requestBody(byId("workflow").value, byId("prompt").value));
+    currentPlan = body;
+    renderCard(body, true);
+    announce("Estimate ready. No model calls made.");
+    byId("route-plan").scrollIntoView({block: "nearest"});
+  } catch (error) {
+    announce(error.message, true);
+  } finally {
+    setBusy(false);
   }
 }
 
@@ -191,22 +302,31 @@ async function send(workflow, content) {
 function showResult(body) {
   byId("response-body").textContent = body?.choices[0]?.message?.content || "";
   byId("response").hidden = !body;
+  currentReceipt = body?.headpond_receipt;
+  byId("receipt").hidden = !currentReceipt;
+  if (currentReceipt) renderCard(currentReceipt, false);
 }
 
 function setBusy(value) {
   busy = value;
-  byId("send").disabled = value;
+  byId("send").disabled = value || ["over_limit", "unpriced"].includes(currentPlan?.decision);
+  for (const id of ["workflow", "prompt", "estimate-limit", "preview"]) byId(id).disabled = value;
+  byId("planner").inert = value;
   byId("compare").disabled = value || !intake?.cases.length;
   byId("samples").disabled = value || !catalog.some((item) => item.mode === "demo");
 }
 
 function fillPrompt() {
+  resetPreview();
+  showResult(null);
   const selected = catalog.find((item) => item.id === byId("workflow").value);
   const id = byId("workflow").value;
   const sample = selected?.sample || catalog.find(item => intake?.sample_id === item.id)?.sample || "";
   byId("prompt").value = sample;
-  byId("chat-example").textContent = "Use Headpond with " + id +
-    ". Send the following text once and return the workflow, model and run ID.\n\n[Your approved request]";
+  byId("chat-example").textContent = "Preview this Headpond request with " + id +
+    " without running it. Show the route and estimated cost including retries. Wait for my approval.\n\n" +
+    "[Your approved request]\n\nAfter reviewing the estimate, send a separate message:\nUse Headpond with " + id +
+    ". Use the preview revision and estimate as the limit. Send once and return the full receipt.";
   byId("body-example").textContent = JSON.stringify({
     model: id, messages: [{role: "user", content: sample || "[Your approved request]"}],
   }, null, 2);
@@ -214,18 +334,20 @@ function fillPrompt() {
 
 async function runPlayground(event) {
   event.preventDefault();
-  if (busy) return;
+  if (busy || byId("send").disabled) return;
   const workflow = catalog.find((item) => item.id === byId("workflow").value) || intake;
   let run;
   setBusy(true);
   showResult(null);
   announce(workflow.mode === "demo" ? "Routing request…" : "Sending to a configured provider…");
   try {
-    const result = await send(workflow.id, byId("prompt").value);
+    const result = await api("/v1/chat/completions", "POST", requestBody(workflow.id, byId("prompt").value));
+    resetPreview();
     run = result.run;
     showResult(result.body);
     announce((result.body.headpond_workflow ? "Inferred " + result.body.headpond_workflow + ". " : "") + "Validated on " + result.body.model + ".");
   } catch (error) {
+    resetPreview();
     run = error.run;
     announce(error.message, true);
   } finally {
@@ -240,6 +362,7 @@ async function runDemos() {
   if (busy) return;
   setBusy(true);
   showResult(null);
+  resetPreview();
   announce("Running demo requests…");
   try {
     let count = 0;
@@ -357,6 +480,21 @@ async function start() {
       byId("compare-form").addEventListener("submit", runComparison);
     }
     byId("mode-filter").value = body.demo ? "demo" : "openai";
+    if (body.estimate_limit_nano != null) {
+      byId("server-limit").hidden = false;
+      byId("server-limit").textContent = "Gateway estimate limit · " + dollars(body.estimate_limit_nano) + " per request";
+    }
+    byId("preview").addEventListener("click", previewRequest);
+    byId("estimate-limit").addEventListener("keydown", event => {
+      if (event.key === "Enter") {
+        event.preventDefault();
+        previewRequest();
+      }
+    });
+    byId("plan-link").addEventListener("click", () => { byId("planner").open = true; });
+    for (const id of ["prompt", "estimate-limit"]) {
+      byId(id).addEventListener("input", () => { resetPreview(); showResult(null); announce(""); });
+    }
     byId("workflow").addEventListener("change", fillPrompt);
     byId("request-form").addEventListener("submit", runPlayground);
     byId("samples").addEventListener("click", runDemos);

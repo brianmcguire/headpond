@@ -18,6 +18,14 @@ The skill sends a text request when you ask it to use Headpond. Your usual OpenC
 
    For a previous ClawHub install, run `openclaw skills update @brianmcguire/headpond` instead of installing again. For a source checkout, install `openclaw skills install ./skills/headpond` from the repo root. Check that the intended skill is eligible for the agent and its execution policy permits the helper.
 
+## Preview costs in this checkout
+
+Use the [matching source skill and gateway](agent-costs.md#use-the-openclaw-helper) for previews and receipts. The published 1.0.14 skill predates these commands. In a session with the updated skill, try the following with the team policy.
+
+> Preview the Headpond release.notes workflow for “Draft release notes. We added CSV export.” Show the possible models, boundaries and estimate with retries. Stop before execution.
+
+Review the plan before authorizing a separate request. To check the outcome later, ask for a Headpond receipt using its run ID. This lookup spends no gateway model tokens.
+
 ### Follow one request from chat
 
 The diagram follows a successful `headpond.auto` request with the [team policy](../config/workflows.example.json). The two parts correspond to separate chat messages.

@@ -6,7 +6,9 @@
   <link rel="icon" href="/headpond.png">
   <title>Headpond · Routing dashboard</title>
   <link rel="stylesheet" href="/dashboard.css">
+  <link rel="stylesheet" href="/planner.css">
   <script src="/dashboard.js" defer></script>
+  <script src="/planner.js" defer></script>
 </head>
 <body>
   <header class="topbar">
@@ -30,15 +32,26 @@
     <section class="panel playground" aria-labelledby="try-title">
       <div>
         <h2 id="try-title">Try a workflow</h2>
-        <p>Choose a workflow to see its model, route, and validation result.</p>
+        <p>Preview the route and cost before sending a request. A preview makes no model calls.</p>
+        <p id="server-limit" hidden></p>
+        <p class="quick-links"><a href="/models">Connect a model</a> · <a href="#planner" id="plan-link">Plan a budget</a></p>
       </div>
       <form id="request-form">
         <label for="workflow">Workflow</label>
         <select id="workflow" required></select>
         <label for="prompt">Request</label>
         <textarea id="prompt" rows="3" maxlength="32000" required></textarea>
-        <button class="secondary" id="send" type="submit" disabled>Send request</button>
+        <label for="estimate-limit">Limit (USD)</label>
+        <div class="limit-field">
+          <input id="estimate-limit" inputmode="decimal" placeholder="Optional" autocomplete="off" maxlength="16" aria-describedby="limit-note">
+          <small id="limit-note">This request only. Stop if the estimate exceeds this amount or prices are missing. Actual charges can vary.</small>
+        </div>
+        <div class="actions">
+          <button class="secondary" id="preview" type="button" disabled>Preview route</button>
+          <button class="primary" id="send" type="submit" disabled>Send request</button>
+        </div>
       </form>
+      <section id="route-plan" class="run-card" aria-live="polite" hidden></section>
       <details id="connect">
         <summary>Use this workflow in an app or OpenClaw</summary>
         <h3>OpenClaw chat</h3>
@@ -50,9 +63,11 @@
       </details>
       <div id="response" class="response" hidden>
         <h3>Latest response</h3><pre id="response-body"></pre>
+        <section id="receipt" class="run-card" aria-label="Run receipt" hidden></section>
       </div>
     </section>
 
+    <details id="planner" class="panel"><summary>Plan a budget for retries</summary></details>
     <section class="panel compare-box" id="comparison-panel" aria-labelledby="compare-title" hidden>
       <h2 id="compare-title">Compare routing</h2>
       <p id="compare-help"></p>

@@ -49,6 +49,10 @@ def run():
     call("/v1/chat/completions", body, expected=403, headers={"Origin": "https://cross-origin.invalid"})
     call("/v1/chat/completions", body | {"model": "not-registered"}, expected=404)
     call("/v1/chat/completions", body | {"stream": True}, expected=400)
+    plan, _ = call("/api/preview", body | {"headpond_max_estimate_usd": "0"})
+    assert plan["decision"] == "over_limit" and len(plan["routes"]) == 2
+    call("/v1/chat/completions", body | {"headpond_max_estimate_usd": "0"}, expected=409)
+    assert call("/api/dashboard")[0]["totals"]["runs"] == 0
     result, headers = call("/v1/chat/completions", body)
     run_id = headers["X-Headpond-Run-Id"]
     assert result["model"] == "demo-standard"
@@ -57,10 +61,14 @@ def run():
     assert call("/v1/chat/completions", body | {
         "model": "summarize", "messages": [{"role": "user", "content": "Long text. " * 40}],
     })[0]["model"] == "demo-hosted"
+    receipt = "/api/runs/" + run_id + "/receipt"
+    assert call(receipt)[0] == result["headpond_receipt"]
+    assert len(result["headpond_receipt"]["attempts"]) == 2
     out = "/api/runs/" + run_id + "/outcome"
     call(out, {"status": "accepted"}, "PUT")
     call(out, {"status": "accepted"}, "PUT")
     call(out, {"status": "rejected"}, "PUT", expected=409)
+    assert call(receipt)[0]["outcome"] == "accepted"
     dashboard, _ = call("/api/dashboard?workflow=invoice.extract")
     totals = dashboard["totals"]
     assert totals["runs"] == 1 and totals["accepted"] == 1
