@@ -2,7 +2,7 @@
 name: headpond
 description: LLM tokenomics for OpenClaw. Start the Headpond gateway first. Preview costs, set per-request estimate limits and route business workflows. Track tokens, retries and cost per accepted result.
 homepage: https://github.com/brianmcguire/headpond
-allowed-tools: exec(python3 "{baseDir}/scripts/headpond_call.py":*) Env(HEADPOND_PORT) Fetch(GET http://127.0.0.1:{port}/healthz) Fetch(GET http://127.0.0.1:{port}/v1/models) Fetch(POST http://127.0.0.1:{port}/api/preview) Fetch(POST http://127.0.0.1:{port}/v1/chat/completions) Fetch(GET http://127.0.0.1:{port}/api/runs/{run_id}/receipt)
+allowed-tools: 'exec(python3 "{baseDir}/scripts/headpond_call.py":*) Env(HEADPOND_PORT) Fetch(GET http://127.0.0.1:{port}/healthz) Fetch(GET http://127.0.0.1:{port}/v1/models) Fetch(POST http://127.0.0.1:{port}/api/preview) Fetch(POST http://127.0.0.1:{port}/v1/chat/completions) Fetch(GET http://127.0.0.1:{port}/api/runs/{run_id}/receipt)'
 metadata: {"openclaw":{"requires":{"bins":["python3"]}}}
 ---
 
@@ -35,7 +35,7 @@ The video opens with an illustrative cost comparison and a simulated workflow. T
 
 ## Preview the cost before running a workflow
 
-With the v1.1.0 gateway running the team example above and skill v1.1.1 installed, try this in OpenClaw.
+With the v1.1.0 gateway running the team example above and skill v1.1.2 installed, try this in OpenClaw.
 
 > Preview Headpond workflow release.notes for “Draft release notes. We added CSV export.” Use a $0.01 estimate limit. Show the route, possible retry, total estimate and decision. Stop before execution.
 
@@ -74,7 +74,7 @@ The team policy from the startup steps above contains `project.brief` and `relea
 With the gateway running, use a second terminal to install the skill for your agent. For an existing installation, use `openclaw skills update @brianmcguire/headpond` in place of the install command.
 
 ```sh
-openclaw skills install @brianmcguire/headpond --version 1.1.1
+openclaw skills install @brianmcguire/headpond --version 1.1.2
 openclaw skills info headpond
 ```
 

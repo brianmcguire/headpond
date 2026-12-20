@@ -56,8 +56,9 @@ class SkillTest(unittest.TestCase):
         manifest = Path("skills/headpond/SKILL.md").read_text().split("---\n", 2)[1]
         declarations = re.findall(r"^allowed-tools: (.+)$", manifest, re.MULTILINE)
         self.assertEqual(len(declarations), 1)
+        # Quote the YAML scalar so Env(...) is unambiguous metadata, not a shell command.
         tools = re.findall(r"\w+\([^()]+\)", declarations[0])
-        self.assertEqual(" ".join(tools), declarations[0])
+        self.assertEqual("'" + " ".join(tools) + "'", declarations[0])
         expected = ['exec(python3 "{baseDir}/scripts/headpond_call.py":*)', "Env(HEADPOND_PORT)"]
         for method, path in requests:
             route = path.replace(run_id, "{run_id}")

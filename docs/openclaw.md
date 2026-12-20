@@ -12,7 +12,7 @@ The skill sends a text request when you ask it to use Headpond. Your usual OpenC
 4. Install the [ClawHub skill](https://clawhub.ai/brianmcguire/skills/headpond) in the target agent's workspace. The helper requires Python 3 and permission to run locally. Add `--agent <agent-id>` to the commands when targeting a specific agent.
 
    ```sh
-   openclaw skills install @brianmcguire/headpond --version 1.1.1
+   openclaw skills install @brianmcguire/headpond --version 1.1.2
    openclaw skills info headpond
    ```
 
@@ -20,7 +20,7 @@ The skill sends a text request when you ask it to use Headpond. Your usual OpenC
 
 ## Tool scope
 
-Skill v1.1.1 declares the helper's existing access. If you already run gateway v1.1.0, update just the skill with `openclaw skills update @brianmcguire/headpond`. Your gateway configuration, providers and run history stay in place.
+Skill v1.1.2 declares the helper's existing access. If you already run gateway v1.1.0, update just the skill with `openclaw skills update @brianmcguire/headpond`. Your gateway configuration, providers and run history stay in place.
 
 Allow the bundled Python helper under your existing execution policy. It reads the optional `HEADPOND_PORT` setting and connects only to the local gateway at `127.0.0.1`. The [skill manifest](../skills/headpond/SKILL.md) lists the five method and path combinations for health, workflows, previews, execution and receipts. The declaration describes intended use. The host controls execution, and the gateway controls which providers can receive requests.
 
