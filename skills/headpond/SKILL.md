@@ -2,6 +2,7 @@
 name: headpond
 description: LLM tokenomics for OpenClaw. Start the Headpond gateway first. Preview costs, set per-request estimate limits and route business workflows. Track tokens, retries and cost per accepted result.
 homepage: https://github.com/brianmcguire/headpond
+allowed-tools: exec(python3 "{baseDir}/scripts/headpond_call.py":*) Env(HEADPOND_PORT) Fetch(GET http://127.0.0.1:{port}/healthz) Fetch(GET http://127.0.0.1:{port}/v1/models) Fetch(POST http://127.0.0.1:{port}/api/preview) Fetch(POST http://127.0.0.1:{port}/v1/chat/completions) Fetch(GET http://127.0.0.1:{port}/api/runs/{run_id}/receipt)
 metadata: {"openclaw":{"requires":{"bins":["python3"]}}}
 ---
 
@@ -34,7 +35,7 @@ The video opens with an illustrative cost comparison and a simulated workflow. T
 
 ## Preview the cost before running a workflow
 
-With the v1.1.0 gateway and skill running the team example above, try this in OpenClaw.
+With the v1.1.0 gateway running the team example above and skill v1.1.1 installed, try this in OpenClaw.
 
 > Preview Headpond workflow release.notes for “Draft release notes. We added CSV export.” Use a $0.01 estimate limit. Show the route, possible retry, total estimate and decision. Stop before execution.
 
@@ -73,7 +74,7 @@ The team policy from the startup steps above contains `project.brief` and `relea
 With the gateway running, use a second terminal to install the skill for your agent. For an existing installation, use `openclaw skills update @brianmcguire/headpond` in place of the install command.
 
 ```sh
-openclaw skills install @brianmcguire/headpond --version 1.1.0
+openclaw skills install @brianmcguire/headpond --version 1.1.1
 openclaw skills info headpond
 ```
 
@@ -117,6 +118,12 @@ After review, record **Accept outcome** or **Reject outcome**. Cost per accepted
 ### How it compares
 
 LiteLLM offers multi-provider routing, fallbacks and a configurable Auto Router. Portkey offers conditional routing and retry policies. Headpond’s specific focus is a workflow owner’s decision about usable work. One local run links the approved route, the checks on each reply, and an explicit acceptance decision to the inference spent. Compare approaches using the same requests and acceptance criteria, and account for review effort. The gateway applies deterministic rules, allows one retry after failed validation and supports optional local intent classification. The dashboard compares matched benchmark runs. Tenant budgets are future work. [Detailed comparison and pilot methodology](https://github.com/brianmcguire/headpond#how-this-compares-with-existing-routers)
+
+## Tool scope
+
+OpenClaw uses `exec` only to run the bundled `scripts/headpond_call.py` with Python 3. The `Env` and `Fetch` entries describe what that helper does internally. Do not invoke separate environment, browsing or HTTP tools. Keep the host's execution approvals in place.
+
+The helper reads only the optional `HEADPOND_PORT` setting for `{port}` (default 8080). It contacts `127.0.0.1` to check health, list workflows, preview a request, run an approved request or look up a receipt by its 32-character hexadecimal `{run_id}`. It needs no provider credentials. The separate gateway may send approved text to a hosted provider under the workflow policy.
 
 ## Agent instructions
 

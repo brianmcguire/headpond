@@ -3,13 +3,14 @@
 import json
 import os
 from pathlib import Path
+import re
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
 from threading import Thread
 import unittest
 
-from headpond.__main__ import Server
+from headpond.__main__ import Handler, Server
 from headpond.ledger import Ledger
 from headpond.policy import load_policy
 
@@ -26,12 +27,42 @@ class SkillTest(unittest.TestCase):
         thread.start()
         self.addCleanup(self.server.shutdown)
 
-    def helper(self, option, payload=None):
+    def helper(self, option, payload=None, *args):
         return subprocess.run(
-            [sys.executable, "skills/headpond/scripts/headpond_call.py", option],
+            [sys.executable, "skills/headpond/scripts/headpond_call.py", option, *args],
             env={**os.environ, "HEADPOND_PORT": str(self.server.server_port)},
             input=json.dumps(payload), capture_output=True, text=True, timeout=10,
         )
+
+    def test_declared_tools_match_helper_requests(self):
+        requests = set()
+
+        class RecordingHandler(Handler):
+            def parse_request(self):
+                if not super().parse_request():
+                    return False
+                requests.add((self.command, self.path))
+                return True
+
+        self.server.RequestHandlerClass = RecordingHandler
+        payload = {"workflow": "release.notes", "text": "We added CSV export."}
+        for option in ("--list-workflows", "--preview", "--stdin-json"):
+            result = self.helper(option, payload)
+            self.assertEqual(result.returncode, 0, result.stderr)
+        run_id = json.loads(result.stdout)["run_id"]
+        receipt = self.helper("--receipt", None, run_id)
+        self.assertEqual(receipt.returncode, 0, receipt.stderr)
+
+        manifest = Path("skills/headpond/SKILL.md").read_text().split("---\n", 2)[1]
+        declarations = re.findall(r"^allowed-tools: (.+)$", manifest, re.MULTILINE)
+        self.assertEqual(len(declarations), 1)
+        tools = re.findall(r"\w+\([^()]+\)", declarations[0])
+        self.assertEqual(" ".join(tools), declarations[0])
+        expected = ['exec(python3 "{baseDir}/scripts/headpond_call.py":*)', "Env(HEADPOND_PORT)"]
+        for method, path in requests:
+            route = path.replace(run_id, "{run_id}")
+            expected.append(f"Fetch({method} http://127.0.0.1:{{port}}{route})")
+        self.assertCountEqual(tools, expected)
 
     def test_discovery_and_intake(self):
         listing = self.helper("--list-workflows")
