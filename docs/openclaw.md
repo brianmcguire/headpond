@@ -1,6 +1,6 @@
 # Use Headpond from an OpenClaw session
 
-**Start the Headpond gateway first.** Installing the ClawHub skill does not install or start Headpond. Both the dashboard and the skill need the gateway running. Already installed the skill? Follow steps 1–3 below, then [try it in chat](#use-the-skill-in-chat).
+**Start the Headpond gateway first.** Installing the ClawHub skill does not install or start Headpond. Both the dashboard and the skill need the gateway running. Already installed an older version? [Update the gateway and skill](agent-costs.md#upgrade-an-existing-installation) before using cost previews and receipts.
 
 The skill sends a text request when you ask it to use Headpond. Your usual OpenClaw model still handles the conversation and can see what you type. Headpond accounts for calls through its own gateway. It does not capture the rest of the agent's token use.
 
@@ -12,21 +12,31 @@ The skill sends a text request when you ask it to use Headpond. Your usual OpenC
 4. Install the [ClawHub skill](https://clawhub.ai/brianmcguire/skills/headpond) in the target agent's workspace. The helper requires Python 3 and permission to run locally. Add `--agent <agent-id>` to the commands when targeting a specific agent.
 
    ```sh
-   openclaw skills install @brianmcguire/headpond --version 1.0.14
+   openclaw skills install @brianmcguire/headpond --version 1.1.0
    openclaw skills info headpond
    ```
 
    For a previous ClawHub install, run `openclaw skills update @brianmcguire/headpond` instead of installing again. For a source checkout, install `openclaw skills install ./skills/headpond` from the repo root. Check that the intended skill is eligible for the agent and its execution policy permits the helper.
 
-## Preview costs in this checkout
+## Preview a request in chat
 
-Use the [matching source skill and gateway](agent-costs.md#use-the-openclaw-helper) for previews and receipts. The published 1.0.14 skill predates these commands. In a session with the updated skill, try the following with the team policy.
+With the [team policy](workflows.md#1-load-a-working-policy), send these messages one at a time. For the default Docker demo, substitute `summarize` for `release.notes`.
 
-> Preview the Headpond release.notes workflow for “Draft release notes. We added CSV export.” Show the possible models, boundaries and estimate with retries. Stop before execution.
+**1. Check the price.** Headpond receives the supplied text, checks the policy and returns a plan without creating a run or calling a model.
 
-Review the plan before authorizing a separate request. To check the outcome later, ask for a Headpond receipt using its run ID. This lookup spends no gateway model tokens.
+> Preview the Headpond release.notes workflow for “Draft release notes. We added CSV export.” Use a $0.01 estimate limit. Show the models, data boundaries, possible retry, total estimate, policy revision and decision. Stop before execution.
 
-### Follow one request from chat
+**2. Review the plan.** Expect `within_limit` with the unchanged examples and no stricter operator limit. If a price is missing or the estimate exceeds the limit, stop and check with the operator. The [per-request limit](agent-costs.md#set-an-operator-limit) checks an estimate. Actual charges can differ. Send this only if the plan is acceptable.
+
+> Run the exact Headpond request I just reviewed once. Keep the same revision and $0.01 estimate limit. Return the reply, model and run ID.
+
+**3. Check the receipt.** Replace `RUN_ID` with the ID returned by the helper. This lookup reads recorded usage without repeating the request.
+
+> Look up the Headpond receipt for RUN_ID. Show each attempt, total tokens, estimated cost and review status.
+
+Use the [dashboard](http://127.0.0.1:8080) to accept or reject the result after reviewing it. If a command is unavailable, [test the helper directly](agent-costs.md#use-the-openclaw-helper) and confirm that both components were updated.
+
+## Follow one request from chat
 
 The diagram follows a successful `headpond.auto` request with the [team policy](../config/workflows.example.json). The two parts correspond to separate chat messages.
 
@@ -130,4 +140,4 @@ clawhub skill publish ./skills/headpond --slug headpond --name Headpond
 
 Wait for the registry checks to complete, then use the listing's install command. The gateway image remains a separate install. ClawHub distributes the skill under MIT-0. The Headpond gateway is Apache 2.0. [ClawHub publishing](https://docs.openclaw.ai/clawhub/publishing) · [ClawHub skill license](https://docs.openclaw.ai/clawhub/skill-format#license)
 
-An explicit workflow tool is a future plugin option. OpenClaw also supports custom OpenAI-compatible providers. Headpond's preview accepts buffered text calls, so validate streaming, tools, authentication, and agent lifecycle behavior before considering it as an agent's default provider. [OpenClaw custom providers](https://docs.openclaw.ai/concepts/model-providers/custom-providers)
+An explicit workflow tool is a future plugin option. OpenClaw also supports custom OpenAI-compatible providers. Headpond accepts buffered text calls, so validate streaming, tools, authentication, and agent lifecycle behavior before considering it as an agent's default provider. [OpenClaw custom providers](https://docs.openclaw.ai/concepts/model-providers/custom-providers)

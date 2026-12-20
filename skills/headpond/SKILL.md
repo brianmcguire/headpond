@@ -1,19 +1,19 @@
 ---
 name: headpond
-description: LLM tokenomics for OpenClaw. Start the separate Headpond gateway first. Discover models and prices, route requests by business workflow and track tokens, retries and cost per accepted result.
+description: LLM tokenomics for OpenClaw. Start the Headpond gateway first. Preview costs, set per-request estimate limits and route business workflows. Track tokens, retries and cost per accepted result.
 homepage: https://github.com/brianmcguire/headpond
 metadata: {"openclaw":{"requires":{"bins":["python3"]}}}
 ---
 
 # Headpond
 
-Headpond is an open-source gateway for LLM tokenomics. Ask OpenClaw to route a text request through Headpond and get the answer, selected model and run ID. Use the ID to see what the result cost and why that model handled the request.
+Headpond is an open-source gateway for LLM tokenomics. Ask OpenClaw to preview the route and estimated cost for a business workflow. When you choose to run it, OpenClaw returns the answer, selected model and run ID. Look up the receipt by ID to see what each attempt cost and whether someone accepted the result.
 
 ## Start the Headpond gateway first
 
 **Installing this skill does not install or start the gateway.** The gateway serves the dashboard and runs workflows. Start it on the machine where OpenClaw runs the skill’s Python helper. If the gateway is already running, skip the startup commands and check its health below.
 
-For the examples on this page, use Git and Python 3.11+ to start Headpond with simulated models and prices. If you already have the repository, open its folder and skip the first two commands.
+For the examples on this page, use Git and Python 3.11+ to start Headpond with simulated models and prices. If you already run Headpond, [upgrade the gateway and skill](https://github.com/brianmcguire/headpond/blob/main/docs/agent-costs.md#upgrade-an-existing-installation) and keep your existing policy and data.
 
 ```sh
 git clone https://github.com/brianmcguire/headpond.git
@@ -28,11 +28,19 @@ With the gateway running, [install the skill and try it in chat](https://github.
 
 [![Headpond routes a named or locally inferred workflow through approved models, validates the response and tracks the cost of each attempt.](https://raw.githubusercontent.com/brianmcguire/headpond/4aad9c672309250abb1271f676fbab3ab84b8231/docs/media/routing.png)](https://github.com/brianmcguire/headpond#how-routing-works)
 
-[Download the interactive Archify diagrams](https://github.com/brianmcguire/headpond/tree/main/docs/diagrams) · [Watch the walkthrough](https://youtu.be/S5v2CVljuOM) · [See the OpenClaw request sequence](https://github.com/brianmcguire/headpond/blob/main/docs/openclaw.md#follow-one-request-from-chat)
+[Watch the 90-second walkthrough](https://youtu.be/leiSzJrNx3Q) · [Download v1.1.0 and video captions](https://github.com/brianmcguire/headpond/releases/tag/v1.1.0) · [Explore the interactive diagrams](https://github.com/brianmcguire/headpond/tree/main/docs/diagrams) · [Follow the OpenClaw request](https://github.com/brianmcguire/headpond/blob/main/docs/openclaw.md#follow-one-request-from-chat)
+
+The video opens with an illustrative cost comparison and a simulated workflow. The separate hackathon replay at 00:49 uses NVIDIA OpenShell, spending approvals and vendor intake tools specific to that build.
 
 ## Preview the cost before running a workflow
 
-With a matching gateway, ask OpenClaw to preview a request, show the eligible models and estimated cost including retries, then stop. Review the plan before requesting execution. Ask for the receipt by run ID to check the total tokens and cost across all attempts, even after the reviewer records an outcome. Estimates can differ from actual charges.
+With the v1.1.0 gateway and skill running the team example above, try this in OpenClaw.
+
+> Preview Headpond workflow release.notes for “Draft release notes. We added CSV export.” Use a $0.01 estimate limit. Show the route, possible retry, total estimate and decision. Stop before execution.
+
+Headpond calls no model during preview. The stricter of the request and gateway limits applies to each request. If a price is missing or the estimate exceeds an active limit, the gateway blocks execution. Actual charges can differ. This check does not reserve funds or queue an approval.
+
+If you decide to proceed, ask OpenClaw to run the same request once with the reviewed policy revision and limit. Ask for the receipt by run ID to check total tokens, estimated cost and review status without rerunning the task. [Try the three chat messages](https://github.com/brianmcguire/headpond/blob/main/docs/openclaw.md#preview-a-request-in-chat)
 
 ## Connect a local or hosted model
 
@@ -65,7 +73,7 @@ The team policy from the startup steps above contains `project.brief` and `relea
 With the gateway running, use a second terminal to install the skill for your agent. For an existing installation, use `openclaw skills update @brianmcguire/headpond` in place of the install command.
 
 ```sh
-openclaw skills install @brianmcguire/headpond
+openclaw skills install @brianmcguire/headpond --version 1.1.0
 openclaw skills info headpond
 ```
 
@@ -108,7 +116,7 @@ After review, record **Accept outcome** or **Reject outcome**. Cost per accepted
 
 ### How it compares
 
-LiteLLM offers multi-provider routing, fallbacks and a configurable Auto Router. Portkey offers conditional routing and retry policies. Headpond’s specific focus is a workflow owner’s decision about usable work. One local run links the approved route, the checks on each reply, and an explicit acceptance decision to the inference spent. Compare approaches using the same requests and acceptance criteria, and account for review effort. The preview uses deterministic rules and one optional validation escalation. The gateway also supports optional local intent classification and matched benchmark runs in its dashboard. Tenant budgets are future work. [Detailed comparison and pilot methodology](https://github.com/brianmcguire/headpond#how-this-compares-with-existing-routers)
+LiteLLM offers multi-provider routing, fallbacks and a configurable Auto Router. Portkey offers conditional routing and retry policies. Headpond’s specific focus is a workflow owner’s decision about usable work. One local run links the approved route, the checks on each reply, and an explicit acceptance decision to the inference spent. Compare approaches using the same requests and acceptance criteria, and account for review effort. The gateway applies deterministic rules, allows one retry after failed validation and supports optional local intent classification. The dashboard compares matched benchmark runs. Tenant budgets are future work. [Detailed comparison and pilot methodology](https://github.com/brianmcguire/headpond#how-this-compares-with-existing-routers)
 
 ## Agent instructions
 
@@ -120,7 +128,7 @@ When asked which Headpond workflows are available, run the following read-only c
 python3 "{baseDir}/scripts/headpond_call.py" --list-workflows
 ```
 
-When the user asks for an estimate or route preview, use `--preview` with the same JSON on stdin as `--stdin-json`. Report the route, boundary, possible retry, estimated cost, policy revision and decision, then stop. Never substitute execution for a failed preview. If the user sets an estimate limit, pass `--max-estimate-usd` with that decimal amount on both preview and execution. Never raise or remove the requested limit. When asked to run a reviewed preview, keep the exact workflow and text, pass `--revision` with its revision and respect the approved amount. Stop on any mismatch, unknown price under a limit, or refusal.
+When the user asks for an estimate or route preview, use `--preview` with the same JSON on stdin as `--stdin-json`. Report the route, boundary, possible retry, estimated cost, policy revision and decision, then stop. Divide `estimated_cost_nano` by 1,000,000,000 to show USD. Leave missing amounts unknown. Never substitute execution for a failed preview. If the user sets an estimate limit, pass `--max-estimate-usd` with that decimal amount on both preview and execution. Never raise or remove the requested limit. When asked to run a reviewed preview, keep the exact workflow and text, pass `--revision` with its revision and respect the approved amount. Stop on any mismatch, unknown price under a limit, or refusal.
 
 When asked for a receipt, pass `--receipt` and the 32-character lowercase hexadecimal run ID. Read the recorded attempts and review state without resending the request. Report `cost_nano` divided by 1,000,000,000 as estimated USD. Keep missing amounts unknown. On successful execution use `receipt` for run totals and `usage` only for the final call. Always distinguish validation from acceptance. If the gateway lacks receipt support, say so.
 

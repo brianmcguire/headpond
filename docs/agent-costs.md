@@ -2,6 +2,17 @@
 
 An agent can ask two different questions. **What could this request cost?** Preview the route before calling a model. **What did the run consume?** Look up the receipt after execution, including classification and retries. A separate review determines whether the result counts as accepted.
 
+## Upgrade an existing installation
+
+Use the [v1.1.0 gateway](https://github.com/brianmcguire/headpond/releases/tag/v1.1.0) with the [1.1.0 OpenClaw skill](https://clawhub.ai/brianmcguire/skills/headpond). The gateway runs independently. If you are installing for the first time, skip to [the demo](#try-it-without-credentials).
+
+1. **Keep the existing data.** Note your startup settings, policy path, database location and port. Back up your policy, data directory or named volume, and any provider key material before upgrading. Keep local changes separate from the release files.
+2. **Update the gateway first.** In a clean checkout tracking `main`, run `git pull --ff-only`. If you have local edits or the branches have diverged, stop and reconcile those changes before continuing. For a version-pinned deployment, use the [v1.1.0 source](https://github.com/brianmcguire/headpond/tree/v1.1.0) with the same settings and storage.
+   - **Compose** — From the original project directory, use the same project name, environment and configuration files. Run `docker compose up --build --wait`. Keep the existing `headpond-data` volume. Avoid `down --volumes`, which deletes it.
+   - **Python** — Stop the previous process, then rerun your original startup command with the same `HEADPOND_CONFIG`, `HEADPOND_DB`, port and operator settings. If you used the defaults, run `python3 -m headpond`.
+3. **Verify the gateway.** Check [health](http://127.0.0.1:8080/healthz) on your configured port. Refresh the [dashboard](http://127.0.0.1:8080), confirm your workflows and previous runs are present, and use **Preview route** on a sample before sending any new work.
+4. **Update OpenClaw if you use it.** From the agent's workspace, run `openclaw skills update @brianmcguire/headpond` for a ClawHub installation, then `openclaw skills info headpond`. If the skill has local edits, preserve them before resolving update conflicts. [Test a preview in chat](openclaw.md#preview-a-request-in-chat).
+
 ## Try it without credentials
 
 1. Start the [gateway](../README.md#docker-quickstart) using the default demo policy. To use Python 3.11+ from this checkout, run `python3 -m headpond` and leave the terminal open.
@@ -39,7 +50,7 @@ For automatic intake, the embedded classifier can match locally during preview. 
 
 ## Use the OpenClaw helper
 
-The preview build needs both the gateway and the matching skill from this checkout. Run the following commands from the project root in a second terminal. The sample uses the default demo policy.
+The following commands use the helper included in the gateway checkout. Run them from the project root in a second terminal with the default demo policy running. For an installed skill, set `helper` to the corresponding script in the folder reported by `openclaw skills info headpond`.
 
 ```sh
 helper=skills/headpond/scripts/headpond_call.py
@@ -47,7 +58,7 @@ python3 "$helper" --list-workflows
 echo '{"workflow":"summarize","text":"Summarize the project update."}' | python3 "$helper" --preview --max-estimate-usd 0.01
 ```
 
-Check the model, boundary, retry, revision and `decision`. For the default unchanged policy only, after you decide to run the request, use the returned revision.
+Check the model, boundary, retry, revision and `decision`. The default demo should return `within_limit` and revision `demo-intake-v2`. Stop on `over_limit` or `unpriced`. If you decide to proceed, keep the same text and limit and pass the revision from the preview. The command below assumes the unchanged default policy.
 
 ```sh
 echo '{"workflow":"summarize","text":"Summarize the project update."}' | python3 "$helper" --stdin-json --revision demo-intake-v2 --max-estimate-usd 0.01
@@ -62,4 +73,4 @@ Read the saved receipt later with `python3 "$helper" --receipt RUN_ID`, replacin
 - The final completion's `usage` is unchanged. Use `headpond_receipt` for totals across all attempts. For a failed call, check the `X-Headpond-Run-Id` response header. Look up a run with `GET /api/runs/{run_id}/receipt` even if it has left the dashboard’s recent list.
 - Divide `cost_nano` by 1,000,000,000 for USD. Missing usage or pricing leaves the corresponding total unknown. Each attempt reports its usage source. The receipt omits request and reply text, provider credentials and endpoint URLs. Review the response while it is available. The receipt cannot reproduce it.
 
-Use this preview on trusted loopback only. Keep provider keys and designer tokens out of agent prompts.
+Use the gateway on trusted loopback only. Keep provider keys and designer tokens out of agent prompts.

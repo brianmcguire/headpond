@@ -2,6 +2,8 @@
 
 Headpond is an open-source gateway for LLM tokenomics. It helps teams answer one question across business workflows. **What does it cost to get a result the team can use?**
 
+**New in [v1.1.0](https://github.com/brianmcguire/headpond/releases/tag/v1.1.0)** · [Preview costs and check run receipts](docs/agent-costs.md) · [Upgrade an existing installation](docs/agent-costs.md#upgrade-an-existing-installation) · [Watch the 90-second walkthrough](#watch-the-demo)
+
 ## Start the Headpond gateway first
 
 The gateway serves the dashboard and runs workflows. **Installing the OpenClaw skill does not install or start the gateway.** Keep the gateway running while you use Headpond.
@@ -20,7 +22,9 @@ The dashboard connects each run to its model calls, token use, estimated cost an
 
 ## Check costs before and after an agent runs
 
-Choose a workflow and click **Preview route** to see eligible models, data boundaries and the estimated cost including retries. No model runs during preview. Use **Plan a budget for retries** to set a per-request amount. The operator can set a stricter gateway limit. These limits check estimates, and actual charges can differ.
+Choose a workflow, enter the request and click **Preview route** to see eligible models, data boundaries and the estimated cost including a possible retry. Headpond calls no model during preview. Use **Plan a budget for retries** to calculate a per-request amount or enter one directly under **Limit (USD)**.
+
+The gateway checks the stricter of the request limit and the [operator limit](docs/agent-costs.md#set-an-operator-limit). If a limit applies, an unknown or excessive estimate stops the request before dispatch. This check applies to one request at a time. Actual charges can differ, and the gateway does not reserve a shared budget.
 
 After execution, **Run receipt** shows every attempt and its cost. Recording the business outcome is a separate step. [Try the local walkthrough, OpenClaw commands and API](docs/agent-costs.md).
 
@@ -73,7 +77,7 @@ curl -i http://127.0.0.1:8080/v1/chat/completions \
   --data '{"model":"headpond.auto","messages":[{"role":"user","content":"Draft release notes. We added CSV export and fixed sorting."}]}'
 ```
 
-**OpenClaw.** On the machine that runs the helper, install the skill with `openclaw skills install @brianmcguire/headpond`. For an existing installation, use `openclaw skills update @brianmcguire/headpond`. In your current chat, ask the agent to run the skill's Python helper with `--list-workflows`. Confirm the IDs above, then send this request.
+**OpenClaw.** On the machine that runs the helper, install the skill with `openclaw skills install @brianmcguire/headpond --version 1.1.0`. For an existing installation, [upgrade the gateway and skill](docs/agent-costs.md#upgrade-an-existing-installation). In your current chat, ask the agent to run the skill's Python helper with `--list-workflows`. Confirm the IDs above, then send this request.
 
 > Use Headpond with headpond.auto. Send “Draft release notes. We added CSV export and fixed sorting.” once. Return the resolved workflow, model and run ID.
 
@@ -81,9 +85,11 @@ curl -i http://127.0.0.1:8080/v1/chat/completions \
 
 ## Watch the demo
 
-[![Headpond LLM tokenomics. What did the result cost?](docs/media/headpond-youtube-thumbnail.jpg)](https://youtu.be/S5v2CVljuOM)
+[![Headpond — LLM Tokenomics for Autonomous Agents](docs/media/headpond-youtube-thumbnail.jpg)](https://youtu.be/leiSzJrNx3Q)
 
-[Watch the tokenomics walkthrough on YouTube](https://youtu.be/S5v2CVljuOM) · [Download the MP4 and English captions](https://github.com/brianmcguire/headpond/releases/tag/headpond-tokenomics-v2) · [Install the OpenClaw skill](https://clawhub.ai/brianmcguire/skills/headpond)
+[Watch on YouTube](https://youtu.be/leiSzJrNx3Q) · [Download the MP4 and English captions](https://github.com/brianmcguire/headpond/releases/tag/v1.1.0) · [Install the OpenClaw skill](https://clawhub.ai/brianmcguire/skills/headpond)
+
+At **00:12**, follow OpenClaw from a cost preview to a receipt and a human decision. [Reproduce the two-attempt example](docs/agent-costs.md#try-it-without-credentials) with simulated models and prices. At **00:49**, the film switches to a separate hackathon replay. Its NVIDIA OpenShell proxy, spending approvals and vendor intake tools are specific to that build. The standard gateway blocks requests over the estimate limit without queuing them for approval.
 
 ## Docker quickstart
 
@@ -109,7 +115,7 @@ This independent demo uses [config/demo.json](config/demo.json) with three built
 
 Run `docker compose down` when finished. The named volume retains activity and published workflows. If port 8080 is busy, run `HEADPOND_PUBLISHED_PORT=8081 docker compose up --build --wait` and use port 8081 in URLs. With Python 3.11 or later, you can alternatively run `python3 -m headpond` from the checkout.
 
-**Optional.** [Connect a real OpenAI-compatible endpoint](docs/models.md) or [try the OpenClaw skill](docs/openclaw.md). Keep this unauthenticated, single-machine preview on loopback.
+**Optional.** [Connect a real OpenAI-compatible endpoint](docs/models.md) or [try the OpenClaw skill](docs/openclaw.md). Keep this unauthenticated, single-machine gateway on loopback.
 
 ## Let Headpond infer the workflow
 
@@ -170,7 +176,7 @@ The offline scorecard works through an illustrative 1,000-request comparison. Tw
 
 Use Headpond when a team can define a repeatable job and decide what a usable answer looks like. The application can supply the workflow ID or request local classification. Compare both routes on the same work, including the extra calls each route needs to reach an accepted answer.
 
-A platform team that primarily needs broad provider support, streaming, tenant authentication, quotas, or fleet-wide reliability should evaluate those requirements directly. Headpond’s working preview is a single-machine, unauthenticated, buffered-text gateway. Its configurable upstream adapter supports compatible chat-completion endpoints. The operator is responsible for verifying that a deployment labeled private actually stays within the approved network. Keep the preview bound to loopback.
+A platform team that primarily needs broad provider support, streaming, tenant authentication, quotas, or fleet-wide reliability should evaluate those requirements directly. Headpond is a single-machine, unauthenticated, buffered-text gateway. Its configurable upstream adapter supports compatible chat-completion endpoints. The operator is responsible for verifying that a deployment labeled private actually stays within the approved network. Keep the gateway bound to loopback.
 
 ### Visual workflow designer
 
