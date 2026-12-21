@@ -36,6 +36,16 @@ class ReleaseChecks(unittest.TestCase):
     def test_complete_scan_allows_external_documentation_links(self):
         release.validate_report(self.report, self.sizes)
 
+    def test_client_scope_excludes_dashboard_controls(self):
+        manifest = (release.ROOT / release.SKILL / "SKILL.md").read_text()
+        release.validate_capabilities(manifest)
+        for claim in ("Compare token use and cost per accepted result.",
+                      "Enable automatic adaptive routing.", "Run paired comparisons."):
+            with self.subTest(claim=claim), self.assertRaises(release.Blocked):
+                release.validate_capabilities(manifest.replace("description: ", "description: " + claim + " "))
+        with self.assertRaises(release.Blocked):
+            release.validate_capabilities(manifest.replace("simulator-only", "available"))
+
     def test_safe_recommendation_alone_is_insufficient(self):
         for change in (
             {"risk_assessment": dict(self.report["risk_assessment"], score=7)},

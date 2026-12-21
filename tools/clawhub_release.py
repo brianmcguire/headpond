@@ -77,8 +77,29 @@ def validate_report(report, sizes):
         raise Blocked(f"Malformed or incomplete scanner report: {exc}") from exc
 
 
+def validate_capabilities(manifest):
+    """Keep the published client scope separate from the operator dashboard."""
+    parts = manifest.split("---\n", 2)
+    require(len(parts) == 3 and not parts[0], "Expected skill front matter")
+    descriptions = re.findall(r"^description:\s*(.+)$", parts[1], re.M)
+    require(len(descriptions) == 1, "Expected one inline client description")
+    summary = descriptions[0].lower()
+    require(all(term in summary for term in ("gateway", "preview", "receipt")),
+            "Describe the gateway client's preview and receipt features")
+    require(not re.search(r"\badaptive\b|\bcompar\w*|per accepted|\b(?:enable|configure) routing", summary),
+            "Keep dashboard-only routing controls and cost comparisons out of the client description")
+    body = parts[2].lower()
+    require(any("simulator-only" in line and "--routing-status" in line
+                and "--routing-demo" in line for line in body.splitlines()),
+            "Identify both routing helper commands as simulator-only")
+    require(any("gateway dashboard" in line and "cost per accepted result" in line
+                and "adaptive routing" in line for line in body.splitlines()),
+            "Attribute adaptive routing and cost per accepted result to the gateway dashboard")
+
+
 def scan(folder):
     files = inventory(folder)
+    validate_capabilities(files["SKILL.md"].decode("utf-8"))
     with TemporaryDirectory() as tmp:
         report = Path(tmp) / "report.json"
         run("uvx", "--python", "3.12", "--from", f"skillspector=={SCANNER}", "skillspector",

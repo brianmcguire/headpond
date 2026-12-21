@@ -1,6 +1,6 @@
 ---
 name: headpond
-description: Route OpenClaw business workflows through your own Headpond gateway. Compare token use and cost per accepted result. Operators can enable automatic adaptive routing for real local and hosted models in the dashboard.
+description: Use OpenClaw to list business workflows, preview a route and its estimated cost, submit one request to your local Headpond gateway and look up a receipt by run ID. The receipt shows token use and estimated cost for each attempt.
 homepage: https://github.com/brianmcguire/headpond
 allowed-tools: 'exec(python3 "{baseDir}/scripts/headpond_call.py":*) Env(HEADPOND_PORT) Fetch(GET http://127.0.0.1:{port}/healthz) Fetch(GET http://127.0.0.1:{port}/v1/models) Fetch(POST http://127.0.0.1:{port}/api/preview) Fetch(POST http://127.0.0.1:{port}/v1/chat/completions) Fetch(GET http://127.0.0.1:{port}/api/runs/{run_id}/receipt) Fetch(GET http://127.0.0.1:{port}/api/adaptive) Fetch(POST http://127.0.0.1:{port}/api/spend/request)'
 metadata: {"openclaw":{"requires":{"bins":["python3"]}}}
@@ -8,9 +8,9 @@ metadata: {"openclaw":{"requires":{"bins":["python3"]}}}
 
 # Headpond
 
-Headpond is an open-source gateway for LLM tokenomics. Ask OpenClaw to preview the route and estimated cost for a business workflow. When you choose to run it, OpenClaw returns the answer, selected model and run ID. Look up the receipt by ID to see what each attempt cost and whether someone accepted the result.
+This skill is a local client for the open-source Headpond gateway. Preview a business workflow in OpenClaw before spending tokens. When you ask to run it, the helper returns the answer, model and run ID. Use that ID to look up the token counts, estimated cost and review state of one run.
 
-**Automatic adaptive routing** is opt-in for each workflow. Your team chooses two approved models, compares their answers on the same examples and decides which results are usable. When local quality and cost meet your targets, Headpond can route longer requests to the private model. A failed check, missing usage or a rejected result in that new range restores the previous rule.
+**In the separate gateway dashboard**, workflow owners can compare cost per accepted result and enable automatic adaptive routing. The skill cannot run paired comparisons, record acceptance or change routing policies. Its `--routing-status` and `--routing-demo` commands are simulator-only. For a live workflow, use `--preview` to see which model the gateway would select.
 
 [Set up live routing](https://github.com/brianmcguire/headpond/blob/main/docs/live-routing.md) · [Watch the simulator walkthrough](https://youtu.be/u2SMFIHZnME) · [Watch the dashboard walkthrough and LLM tokenomics overview](https://youtu.be/trWJYw8RCO0)
 
@@ -24,16 +24,13 @@ Headpond is an open-source gateway for LLM tokenomics. Ask OpenClaw to preview t
 
 [![Headpond routes a named or locally inferred workflow through approved models, validates the response and tracks the cost of each attempt.](https://raw.githubusercontent.com/brianmcguire/headpond/4aad9c672309250abb1271f676fbab3ab84b8231/docs/media/routing.png)](https://github.com/brianmcguire/headpond#how-routing-works)
 
-[Watch Pip compare local and hosted models in the animated demo](https://youtu.be/wv3usSpmylo) · [Explore the interactive diagrams](https://github.com/brianmcguire/headpond/tree/main/docs/diagrams) · [Follow the OpenClaw request](https://github.com/brianmcguire/headpond/blob/main/docs/openclaw.md#follow-one-request-from-chat)
+[Watch the animated OpenClaw demo](https://youtu.be/wv3usSpmylo) · [Explore the interactive diagrams](https://github.com/brianmcguire/headpond/tree/main/docs/diagrams) · [Follow the OpenClaw request](https://github.com/brianmcguire/headpond/blob/main/docs/openclaw.md#follow-one-request-from-chat)
 
-## Use real models with your own workflow
+## Preview a live workflow in OpenClaw
 
-1. Start the standard gateway with [operator access](https://github.com/brianmcguire/headpond/blob/main/docs/models.md#1-enable-operator-access). Register a private model and a second approved deployment in **Models**. Verify the rates for both.
-2. In **Workflow designer**, put the private deployment first, set the character threshold for the second deployment and publish. Restricted work requires two private deployments.
-3. Open [Adaptive routing](http://127.0.0.1:8080/routing) in the gateway dashboard. Select the workflow, set a higher threshold, review targets and a per-pair estimate limit. Enable one automatic change. The operator explicitly authorizes every paired comparison and reviews both answers in the dashboard.
-4. Ask OpenClaw to preview your existing workflow ID. Check **which model will answer**, the retry plan and the estimated cost. After a change, preview again before sending a previously reviewed request. The workflow ID stays the same.
+Ask “Use Headpond to preview my workflow without sending it to a model.” Provide the workflow ID and sample text. Check the returned route, possible retry, estimate and policy revision. If the policy changes, preview again. The workflow ID stays the same.
 
-**Who pays?** Enabling and previewing this pilot make no inference calls. Running a comparison can incur charges on both configured accounts. Routine requests and retries use the operator’s own endpoints and credentials. Keep the designer token and provider keys out of chat. OpenClaw’s own conversation costs are separate. The skill cannot configure the pilot or approve any change.
+**For gateway operators.** [Configure the models, review examples and authorize a change in the dashboard](https://github.com/brianmcguire/headpond/blob/main/docs/live-routing.md). The gateway enforces data boundaries, promotes one threshold when the criteria pass and handles rollback. Running comparisons in the dashboard can incur charges on both configured accounts. Normal requests and retries use the gateway operator’s connections. Keep designer tokens and provider keys out of chat. OpenClaw conversation costs are separate.
 
 ## Try the simulator with OpenClaw
 
@@ -47,7 +44,7 @@ Return the helper to the team gateway for the remaining examples. Automatic inta
 
 ## Preview the cost before running a workflow
 
-With the v1.3.0 gateway running the team example above and skill v1.3.1 installed, try this in OpenClaw.
+With the v1.3.0 gateway running the team example above and skill v1.3.2 installed, try this in OpenClaw.
 
 > Preview Headpond workflow release.notes for “Draft release notes. We added CSV export.” Use a $0.01 estimate limit. Show the route, possible retry, total estimate and decision. Stop before execution.
 
@@ -86,7 +83,7 @@ The team policy from the startup steps above contains **project.brief** and **re
 With the gateway running, use a second terminal to install the skill for your agent. For an existing installation, use `openclaw skills update @brianmcguire/headpond` in place of the install command.
 
 ```sh
-openclaw skills install @brianmcguire/headpond --version 1.3.1
+openclaw skills install @brianmcguire/headpond --version 1.3.2
 openclaw skills info headpond
 ```
 
@@ -114,13 +111,13 @@ Send buffered text to `POST http://127.0.0.1:8080/v1/chat/completions`. The requ
 
 Read the serving model from `model`, the inferred job from `headpond_workflow` and the run ID from `X-Headpond-Run-Id`. [Working curl and Python examples](https://github.com/brianmcguire/headpond/blob/main/docs/workflows.md#3-connect-an-application)
 
-## Check the cost of accepted work
+## Follow a receipt into the separate dashboard
 
 At `http://127.0.0.1:8080`, click **Refresh** and match the run ID under **Recent requests**. Check the routing reason, input and output tokens, and estimated cost for each attempt. A failed check can trigger one retry. The dashboard includes both calls and any classifier spend.
 
-After review, record **Accept outcome** or **Reject outcome**. Cost per accepted result divides estimated spend across all attempts by the number of accepted results. Use **Compare routing** to run the same sample with a known ID and automatic intake. A real provider can charge for both runs. [Change one rule and compare costs](https://github.com/brianmcguire/headpond/blob/main/docs/workflows.md#2-see-how-a-rule-selects-the-model)
+In the dashboard, a reviewer can record **Accept outcome** or **Reject outcome**. Cost per accepted result divides estimated spend across all attempts by the number of accepted results. A gateway operator can use **Compare routing** to run the same sample with a known ID and automatic intake. A real provider can charge for both runs. [Change one rule and compare costs](https://github.com/brianmcguire/headpond/blob/main/docs/workflows.md#2-see-how-a-rule-selects-the-model)
 
-### How it compares
+### How the gateway compares
 
 LiteLLM offers multi-provider routing, fallbacks and a configurable Auto Router. Portkey offers conditional routing and retry policies. Headpond’s specific focus is a workflow owner’s decision about usable work. One local run links the approved route, the checks on each reply, and an explicit acceptance decision to the inference spent. Compare approaches using the same requests and acceptance criteria, and account for review effort. The gateway applies deterministic rules, allows one retry after failed validation and supports optional local intent classification. The dashboard compares matched benchmark runs. Tenant budgets are future work. [Detailed comparison and pilot methodology](https://github.com/brianmcguire/headpond#how-this-compares-with-existing-routers)
 
