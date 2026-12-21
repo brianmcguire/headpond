@@ -1,5 +1,7 @@
 # What the routing walkthrough demonstrates
 
+[Use automatic adaptive routing on a real workflow](live-routing.md) to compare local and hosted models with your own rates and human reviews. The standard gateway tracks paired test spend separately from business outcomes.
+
 [Watch the 1:49 walkthrough](https://youtu.be/u2SMFIHZnME) · [Reproduce the decision locally](adaptive-routing.md) · [Inspect the original RC19 release](https://github.com/brianmcguire/headpond-for-openclaw/tree/v0.1.0-rc.19)
 
 Headpond uses a business outcome as the unit of comparison. If the first reply fails a check and a second attempt succeeds, both attempts cost money. The denominator grows only when a reviewer accepts the work. That distinction matters when deciding which model should receive the next request.

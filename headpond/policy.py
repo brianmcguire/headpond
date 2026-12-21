@@ -43,6 +43,9 @@ class Workflow:
     validator: str
     sample: str
     allowed_boundaries: tuple[str, ...] = ("private",)
+    # Attached only by the designer to a reviewed, published threshold change.
+    pilot_id: str | None = None
+    previous_cutoff: int | None = None
 
 
 @dataclass(frozen=True)

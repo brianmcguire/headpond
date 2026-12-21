@@ -36,6 +36,9 @@ for page in ("adaptive", "spend", "private-intake"):
     ASSETS["/" + page + ".js"] = (page + ".js", "text/javascript; charset=utf-8")
 ASSETS["/routing.js"] = ("routing.js", "text/javascript; charset=utf-8")
 ASSETS["/routing.css"] = ("routing.css", "text/css; charset=utf-8")
+ASSETS["/routing"] = ("routing-live.html", "text/html; charset=utf-8")
+ASSETS["/routing-live.js"] = ("routing-live.js", "text/javascript; charset=utf-8")
+ASSETS["/routing-live.css"] = ("routing-live.css", "text/css; charset=utf-8")
 LOCAL_HOST = re.compile(r"(?:localhost|127\.0\.0\.1|\[::1\])(?::[0-9]{1,5})?\Z")
 RECEIPT_PATH = re.compile(r"/api/runs/([a-f0-9]{32})/receipt\Z")
 OUTCOME_PATH = re.compile(r"/api/runs/([a-f0-9]{32})/outcome\Z")
@@ -48,6 +51,7 @@ class Server(ThreadingHTTPServer):
         self.designer = designer
         self.policy = policy
         self.ledger = ledger
+        self.live = None
         if adaptive:
             from .spending import Spend
             if (not policy.demo or not designer or designer.disabled or designer.token or designer.registry
@@ -56,6 +60,10 @@ class Server(ThreadingHTTPServer):
                 raise ValueError("Use the bundled simulated adaptive policy without model credentials.")
             ledger.spending = Spend(ledger, designer, {"threshold_usd": "0.000417", "expires_seconds": 300},
                                     estimate_limit=estimate_limit)
+        elif designer and (designer.token or designer.document.get("routing_pilots")):
+            from .live_routing import LiveRouting
+            self.live = LiveRouting(designer, estimate_limit)
+            ledger.live = self.live
         super().__init__(address, Handler)
 
 
@@ -123,6 +131,15 @@ class Handler(BaseHTTPRequestHandler):
             return self.json_reply(200, {"adaptive": gate is not None})
         if gate and (path == "/api/adaptive" or path.startswith("/api/spend")):
             return self.json_reply(200, gate.dispatch(method, path, self.read_body, reviewer))
+        if path == "/api/routing" or path.startswith("/api/routing/"):
+            if not self.server.live or not designer.token:
+                raise RequestError("setup", "Enable operator access on the standard gateway first.", 403)
+            designer.authorize(self.headers.get("Authorization", ""))
+            if method == "GET" and path == "/api/routing":
+                return self.json_reply(200, self.server.live.catalog())
+            if method == "POST" and path.startswith("/api/routing/"):
+                return self.json_reply(200, self.server.live.act(path[len("/api/routing/"):], self.read_body()))
+            raise RequestError("not_found", "Unknown routing operation.", 404)
         if designer and path.startswith("/api/models"):
             if not designer.token:
                 raise RequestError("setup", "Set HEADPOND_DESIGNER_TOKEN to enable model management.", 403)
@@ -186,6 +203,12 @@ class Handler(BaseHTTPRequestHandler):
                     for name in [*policy.workflows, *([AUTO] if policy.intake else [])]
                 ]})
             if path == "/api/workflows":
+                if self.server.live:
+                    with designer.lock:
+                        policy = designer.active
+                        pilots = self.server.live.pilots()
+                else:
+                    pilots = {}
                 return self.json_reply(200, {"revision": policy.revision, "demo": policy.demo,
                     "estimate_limit_nano": self.server.estimate_limit,
                     "intake": {"id": AUTO, "classifier": policy.intake.classifier.model,
@@ -194,6 +217,7 @@ class Handler(BaseHTTPRequestHandler):
                               if policy.intake else None,
                     "workflows": [
                     {"id": item.id, "label": item.label, "data_class": item.data_class,
+                     "threshold": item.complexity_characters, "pilot_mode": pilots.get(item.id, {}).get("mode", "off"),
                      "mode": item.routes[0].adapter, "sample": item.sample}
                     for item in policy.workflows.values()
                 ]})
@@ -224,6 +248,8 @@ class Handler(BaseHTTPRequestHandler):
                     or type(body.get("evidence_checked", False)) is not bool):
                 raise RequestError("invalid_outcome", "Select accepted or rejected.")
             result = ledger.outcome(outcome_match[1], body["status"], evidence_checked=body.get("evidence_checked", False))
+            if result == "trial_review":
+                raise RequestError(result, "Review both comparisons together in Adaptive routing.", 409)
             if result == "evidence_missing":
                 raise RequestError(result, "Obtain Operations signoff before accepting this result.", 409)
             if result == "evidence_unchecked":

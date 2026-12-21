@@ -1,6 +1,7 @@
 """Versioned workflow edits over a host-owned deployment catalog."""
 
 from copy import deepcopy
+from dataclasses import replace
 from hashlib import sha256
 import hmac
 import json
@@ -74,7 +75,18 @@ class Designer:
         raw = dict(document, deployments=self.deployments(registry))
         if not raw["intake"]["examples"]:
             raw["intake"] = None
-        return parse_policy(raw, models.credentials(registry))
+        policy = parse_policy(raw, models.credentials(registry))
+        for name, settings in document.get("routing_pilots", {}).items():
+            if settings["mode"] == "active":
+                policy.workflows[name] = replace(policy.workflows[name], pilot_id=settings["id"],
+                                                 previous_cutoff=settings["base"])
+        return policy
+
+    def check_pilot(self, *, workflow=None, deployment=None, restore=False):
+        for name in self.document.get("routing_pilots", {}):
+            if restore or name == workflow or deployment in self.document["workflows"][name]["routes"]:
+                raise RequestError("pilot_locked",
+                                   f"Stop or roll back Adaptive routing for {name} before editing.", 409)
 
     def authorize(self, authorization):
         if self.disabled:
@@ -153,11 +165,17 @@ class Designer:
                              (self.key, target)).fetchone()
         if not row:
             raise ValueError("Unknown policy revision.")
-        return json.loads(row[0]), "Restored " + target
+        saved = json.loads(row[0])
+        # A history restore cannot replay consent, evidence or a promoted cutoff.
+        for name, pilot in saved.pop("routing_pilots", {}).items():
+            saved["workflows"][name]["complexity_characters"] = pilot["base"]
+        return saved, "Restored " + target
 
     def apply(self, action, body):
         with self.lock:
             self.check_revision(body)
+            if action != "preview":
+                self.check_pilot(workflow=body.get("id"), restore=action == "restore")
             try:
                 document, change = self.restore(body) if action == "restore" else self.edit(body)
                 document = dict(document, revision="ui-" + new_id()[:12])
@@ -235,6 +253,7 @@ class Designer:
         return models.test_connection(name, registration)
 
     def change_model(self, action, name, body, previous):
+        self.check_pilot(deployment=name)
         registry = self.registry.copy()
         if action == "remove":
             if self.users(name):

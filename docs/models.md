@@ -1,5 +1,7 @@
 # Register a local or hosted model
 
+[Use automatic adaptive routing on a real workflow](live-routing.md) to compare local and hosted models with your own rates and human reviews. The standard gateway tracks paired test spend separately from business outcomes.
+
 **Start the Headpond gateway before opening Models.** The gateway hosts the dashboard. Installing the OpenClaw skill does not start it. Follow step 1 below to start it with model editing enabled.
 
 Use **Models** to connect an OpenAI-compatible chat server to Headpond. You can register a deployment, change its endpoint, replace a bearer key and set input and output prices without editing JSON. The workflow designer then lets you decide which work the model may handle.

@@ -47,6 +47,11 @@ CREATE TABLE IF NOT EXISTS vendor_reviews (
     run_id TEXT PRIMARY KEY REFERENCES runs(id),
     review_json TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS live_traffic (
+    run_id TEXT PRIMARY KEY REFERENCES runs(id),
+    pilot TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS traffic_pilot ON live_traffic(pilot);
 CREATE UNIQUE INDEX IF NOT EXISTS pair_arm ON routing_context(pair_id, strategy);
 CREATE INDEX IF NOT EXISTS runs_workflow_created ON runs (workflow, created_at DESC);
 """
@@ -92,6 +97,10 @@ class Ledger:
         with self.connection() as db:
             db.execute("UPDATE runs SET workflow=?, data_class=? WHERE id=?", (workflow.id, workflow.data_class, run_id))
 
+    def track_adaptive(self, run_id, pilot):
+        with self.connection() as db:
+            db.execute("INSERT INTO live_traffic VALUES (?,?)", (run_id, pilot))
+
     def attempt(self, run_id, number, deployment, reason):
         with self.connection() as db:
             db.execute("UPDATE runs SET status='running' WHERE id=? AND status='awaiting_approval'", (run_id,))
@@ -126,6 +135,8 @@ class Ledger:
                 # the packet nor the provider's raw response goes into SQLite.
                 db.execute("INSERT INTO vendor_reviews VALUES (?, ?)", (run_id, json.dumps(review)))
             db.execute("UPDATE runs SET status=? WHERE id=?", (status, run_id))
+        if getattr(self, "live", None):
+            self.live.monitor(run_id)
 
     def receipt(self, run_id):
         """Return one run's metering and review state without provider or message payloads."""
@@ -160,6 +171,9 @@ class Ledger:
                                LEFT JOIN vendor_reviews v ON v.run_id=r.id WHERE r.id=?""", (run_id,)).fetchone()
             if run is None:
                 return "missing"
+            if db.execute("""SELECT 1 FROM routing_context WHERE run_id=?
+                          AND strategy IN ('trial_local','trial_baseline')""", (run_id,)).fetchone():
+                return "trial_review"
             if run["status"] != "validated" or outcome not in ("accepted", "rejected"):
                 return "conflict"
             if run["outcome"] is not None:
@@ -173,28 +187,39 @@ class Ledger:
                 if evidence_checked is not True:
                     return "evidence_unchecked"
             db.execute("UPDATE runs SET outcome=? WHERE id=?", (outcome, run_id))
-            return "saved"
+        if outcome == "rejected" and getattr(self, "live", None):
+            self.live.monitor(run_id)
+        return "saved"
 
     def dashboard(self, workflow=None, mode=None):
         where = "WHERE (r.workflow=? OR ? IS NULL) AND (r.mode=? OR ? IS NULL)"
         args = (workflow, workflow, mode, mode)
         with self.connection() as db:
             db.execute("BEGIN")
+            # Trials are billable experiments, not two completed business tasks.
+            # Retain them in history and expose their spend separately.
+            regular = where + """ AND NOT EXISTS (SELECT 1 FROM routing_context tc
+                WHERE tc.run_id=r.id AND tc.strategy IN ('trial_local','trial_baseline'))"""
+            trials = db.execute(f"""
+                SELECT count(*) AS attempts, count(a.cost_nano) AS priced, sum(a.cost_nano) AS cost_nano
+                FROM runs r JOIN routing_context c ON c.run_id=r.id JOIN attempts a ON a.run_id=r.id
+                {where} AND c.strategy IN ('trial_local','trial_baseline')
+            """, args).fetchone()
             runs = db.execute(f"""
                 SELECT count(*) AS runs, count(CASE WHEN r.status='validated' THEN 1 END) AS validated,
                 count(CASE WHEN r.outcome='accepted' THEN 1 END) AS accepted,
                 count(CASE WHEN r.outcome='rejected' THEN 1 END) AS rejected
-                FROM runs r {where}
+                FROM runs r {regular}
             """, args).fetchone()
             attempts = db.execute(f"""
                 SELECT count(*) AS attempts, count(a.input_tokens) AS measured, count(a.cost_nano) AS priced,
                 sum(a.input_tokens) AS input_tokens, sum(a.output_tokens) AS output_tokens,
                 sum(a.cached_input_tokens) AS cached_input_tokens, sum(a.cost_nano) AS cost_nano
-                FROM attempts a JOIN runs r ON r.id=a.run_id {where}
+                FROM attempts a JOIN runs r ON r.id=a.run_id {regular}
             """, args).fetchone()
             mix = db.execute(f"""
                 SELECT a.deployment, count(*) AS attempts, sum(a.cost_nano) AS cost_nano
-                FROM attempts a JOIN runs r ON r.id=a.run_id {where}
+                FROM attempts a JOIN runs r ON r.id=a.run_id {regular}
                 GROUP BY a.deployment ORDER BY attempts DESC, deployment
             """, args).fetchall()
             history = db.execute(f"""
@@ -238,6 +263,7 @@ class Ledger:
             by_run.setdefault(attempt["run_id"], []).append(dict(attempt))
         return {
             "comparisons": list(comparisons.values()),
+            "trials": dict(trials),
             "totals": dict(runs) | dict(attempts), "mix": [dict(row) for row in mix],
             "runs": [dict(row) | {"attempts": by_run.get(row["id"], [])} for row in history],
         }

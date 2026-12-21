@@ -1,6 +1,6 @@
 # Implementing Headpond in an environment
 
-For the new OpenClaw demo, [start the adaptive simulator](adaptive-routing.md) on port 8097. It uses separate storage, fictional data and simulated rates. Use the steps below for your own gateway and business policies.
+For real endpoints, follow [the live adaptive routing guide](live-routing.md) on your standard gateway. The [separate simulator](adaptive-routing.md) on port 8097 uses fictional data and rates.
 
 **Start the Headpond gateway first.** It serves the dashboard and handles requests from applications and OpenClaw. Choose the [Docker demo](../README.md#docker-quickstart) or [start with operator access](models.md#1-enable-operator-access) to configure your own models. Installing the OpenClaw skill does not start the gateway.
 

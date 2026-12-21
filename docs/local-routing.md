@@ -1,6 +1,6 @@
 # Local workflow intake
 
-Automatic intake answers “Which workflow is this?” The [adaptive routing simulator](adaptive-routing.md) asks a different question. Can the local model handle more public requests at an acceptable quality and cost? Automatic intake stays private even when the simulator’s public rule changes.
+Automatic intake identifies the workflow. [Adaptive routing](live-routing.md) evaluates whether a private model can handle longer requests within that workflow. Automatic intake stays private, including retries, even after a threshold change.
 
 [Routing diagram](../README.md#how-routing-works) · [Interactive diagrams](diagrams/README.md) · [Configure intake rules visually](designer.md#build-a-project-brief) · [Request automatic routing in OpenClaw](openclaw.md#use-the-skill-in-chat)
 

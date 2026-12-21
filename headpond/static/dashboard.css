@@ -34,7 +34,7 @@ p { color: var(--muted); }
   margin-top: 20px; padding: 14px 18px; background: var(--soft); border-radius: 10px;
   display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;
 }
-.routing-entry div { flex: 1 1 290px; }
+.routing-entry > div:first-child { flex: 1 1 290px; }
 .routing-entry p, .routing-entry a { font-size: .9rem; }
 .routing-entry a { background: var(--surface); }
 #guide { margin-top: 15px; }
@@ -163,3 +163,5 @@ summary span { color: var(--muted); font-size: .82rem; margin-inline-start: 8px;
   #request-form button { white-space: normal; font-size: .88rem; padding-inline: 8px; }
   .run-card { padding: 12px; }
 }
+
+#trial-spend { padding: 10px 14px; background: var(--soft); border-radius: 8px; margin-bottom: 15px; }

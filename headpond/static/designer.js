@@ -119,6 +119,8 @@ function show(index, focus = true) {
 
 function load(id, clone = false) {
   selected = clone ? "" : id;
+  const pilot = selected && catalog.routing_pilots?.[selected];
+  $("routing-link").href = $("routing-edit").href = selected ? "/routing?workflow=" + encodeURIComponent(selected) : "/routing";
   error();
   const item = catalog.workflows[id];
   const intake = catalog.intake;
@@ -151,6 +153,7 @@ function load(id, clone = false) {
   routes(item?.routes[0] || "", item?.routes[1] || "");
   summarize();
   changed(clone);
+  if (pilot) $("state").textContent = "Adaptive routing · " + pilot.mode + ". Stop or roll back before editing.";
   show(0, false);
 }
 
@@ -314,7 +317,10 @@ async function init() {
     [id, w.label + " · " + id])], "");
   $("toolbar").hidden = $("editor").hidden = false;
   const params = new URLSearchParams(location.search);
-  load(params.has("new") ? "" : Object.keys(catalog.workflows)[0]);
+  const requested = params.get("workflow");
+  const current = requested && Object.hasOwn(catalog.workflows, requested) ? requested : Object.keys(catalog.workflows)[0];
+  load(params.has("new") ? "" : current);
+  if (selected && params.has("routing")) show(2, false);
   const model = params.get("model");
   if (!selected && model && Object.hasOwn(catalog.deployments, model)) {
     if (catalog.deployments[model].boundary === "hosted") $("access").value = "hosted";
@@ -329,6 +335,8 @@ $("unlock").onsubmit = event => {
   run(init);
 };
 run(async () => {
+  const features = await fetch("/api/features", {cache: "no-store"});
+  if (features.ok && !(await features.json()).adaptive) $("routing-link").hidden = $("routing-hint").hidden = false;
   const response = await fetch("/api/model-access", {cache: "no-store"});
   const {designer} = await response.json();
   if (designer === "unlock") {

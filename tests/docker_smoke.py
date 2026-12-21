@@ -38,9 +38,13 @@ def run():
     assert call("/healthz")[0] == {"status": "ok"}
     with urlopen(BASE, timeout=10) as response:
         assert b"Routing dashboard" in response.read()
-    for path in ("/models", "/designer"):
+    for path in ("/models", "/designer", "/routing"):
         with urlopen(BASE + path, timeout=10) as response:
             assert b'src="/headpond.png"' in response.read()
+    assert call("/api/routing", expected=403)[0]["error"]["code"] == "setup"
+    for path in ("/routing-live.js", "/routing-live.css"):
+        with urlopen(BASE + path, timeout=10) as response:
+            assert response.read()
     with urlopen(BASE + "/headpond.png", timeout=10) as response:
         assert response.read(4) == b"\x89PNG"
     models, _ = call("/v1/models")

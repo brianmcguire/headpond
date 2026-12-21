@@ -73,11 +73,13 @@ def plan_routes(workflow, automatic, length):
     if len(routes) == 2 and workflow.complexity_characters is not None and length >= workflow.complexity_characters:
         candidates = [(routes[1], "input_threshold")]
     elif len(routes) == 2:
+        if workflow.pilot_id and workflow.previous_cutoff <= length:
+            candidates[0] = (routes[0], "adaptive_local")
         candidates.append((routes[1], "validation_escalation"))
     return candidates
 
 
-def route(policy, ledger, body, *, pair=None, expected=None, resume=None):
+def route(policy, ledger, body, *, pair=None, expected=None, resume=None, strategy="explicit"):
     workflow, messages, length, requested = validate_request(policy, body)
     automatic = workflow is None
     spending = getattr(ledger, "spending", None)
@@ -97,7 +99,7 @@ def route(policy, ledger, body, *, pair=None, expected=None, resume=None):
         ledger.assign(run_id, workflow)
     else:
         run_id = ledger.begin_run(workflow.id, workflow.data_class, workflow.routes[0].adapter,
-                                  policy.revision, "explicit", pair, expected)
+                                  policy.revision, strategy, pair, expected)
     if requested is not None and requested > workflow.max_output_tokens:
         ledger.finish(run_id, "policy_denied")
         raise RequestError("invalid_token_limit", "The requested output limit exceeds the inferred workflow cap.", 400, run_id)
@@ -113,6 +115,9 @@ def route(policy, ledger, body, *, pair=None, expected=None, resume=None):
     if not candidates:
         ledger.finish(run_id, "policy_denied")
         raise RequestError("policy_denied", "No eligible private deployment.", 403, run_id)
+
+    if candidates[0][1] == "adaptive_local":
+        ledger.track_adaptive(run_id, workflow.pilot_id)
 
     for number, (deployment, reason) in enumerate(candidates, start=1):
         if resume is not None and number < resume["attempt"]:

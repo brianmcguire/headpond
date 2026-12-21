@@ -1,4 +1,6 @@
-# Automatic adaptive routing in Headpond
+# Automatic adaptive routing in the simulator
+
+**Using your own business workflow and models?** Follow [the live routing guide](live-routing.md) on the standard gateway. This page covers the separate offline lab.
 
 Would moving more requests to a local model lower the cost of **accepted work** while preserving the evidence a reviewer needs? The routing lab lets you test that question on the same 956-character request before and after a policy change. You can see the price of a hosted attempt, approve it once, check the result, and make Headpond restore the previous rule when a local result falls short.
 

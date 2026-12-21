@@ -13,7 +13,7 @@
   <header class="topbar">
     <div class="wrap topbar-inner">
       <a class="brand" href="/"><img class="mark" alt="" src="/headpond.png" width="42" height="42">Headpond</a>
-      <nav><a href="/">Dashboard</a><a href="/designer" aria-current="page">Workflow designer</a><a href="/models">Models</a></nav>
+      <nav><a href="/">Dashboard</a><a href="/designer" aria-current="page">Workflow designer</a><a href="/models">Models</a><a id="routing-link" href="/routing" hidden>Adaptive routing</a></nav>
       <span class="label top-status" id="revision">Loading policy</span>
     </div>
   </header>
@@ -92,6 +92,7 @@
               <p class="hint">At or above the threshold, go directly to the second model. Otherwise retry there only if the first reply fails validation.</p>
             </div>
             <p class="note" id="routing-help"></p>
+            <p class="hint" id="routing-hint" hidden>After publishing, <a href="/routing" id="routing-edit">set up adaptive routing</a> to compare approved models and test a new threshold.</p>
             <label class="toggle" id="switch-box" hidden><input id="switch-intake" type="checkbox">
               Move automatic intake to provider models. Existing simulated workflows will still work by ID, but their matching examples and comparison cases will be removed from this revision.
             </label>

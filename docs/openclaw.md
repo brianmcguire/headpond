@@ -27,7 +27,7 @@ Leave the gateway running. Open the [dashboard](http://127.0.0.1:8080) and conti
 4. Install the [ClawHub skill](https://clawhub.ai/brianmcguire/skills/headpond) in the target agent's workspace. The helper requires Python 3 and permission to run locally. Add `--agent <agent-id>` to the commands when targeting a specific agent.
 
    ```sh
-   openclaw skills install @brianmcguire/headpond --version 1.2.1
+   openclaw skills install @brianmcguire/headpond --version 1.3.0
    openclaw skills info headpond
    ```
 
@@ -35,9 +35,20 @@ Leave the gateway running. Open the [dashboard](http://127.0.0.1:8080) and conti
 
 ## Tool scope
 
-Skill v1.2.1 bundles the Python helper, the skill instructions, the display settings and a self-contained SVG frog icon. The helper uses only the Python standard library. Use the [matching gateway](agent-costs.md#upgrade-an-existing-installation) to try the simulator. Installing the skill alone leaves the gateway configuration, providers and history in place.
+Skill v1.3.0 bundles the Python helper, the skill instructions, the display settings and a self-contained SVG frog icon. The helper uses only the Python standard library. Use the [matching gateway](agent-costs.md#upgrade-an-existing-installation) for live adaptive routing or the optional simulator. Installing the skill alone leaves the gateway configuration, providers and history in place.
 
 Allow the bundled Python helper under your existing execution policy. It reads the optional `HEADPOND_PORT` setting and connects only to the local gateway at `127.0.0.1`. The [skill manifest](../skills/headpond/SKILL.md) lists the seven method and path combinations for health, workflows, previews, execution, receipts, routing status and a simulated spending request. The declaration describes intended use. The host controls execution, and the gateway controls which providers can receive requests.
+
+## Use live adaptive routing from OpenClaw
+
+Use the [standard gateway with your own models](live-routing.md). An operator enables a pilot in the dashboard and reviews the results there. Keep operator and model credentials on the gateway. The skill needs only its usual loopback access.
+
+1. Ask OpenClaw to list workflows and find the ID you published.
+2. Ask “Use Headpond to preview my workflow for this input. Show the policy revision, model, data boundary, possible retry and estimated cost. Stop before execution.” Provide the exact ID and approved input.
+3. After a routing change, preview again. A request in the expanded range now starts on the private deployment. Old revision pins fail safely. Use the same ID when you ask to run the workflow.
+4. Check the receipt. Review actual business work under **Recent requests**. Rejection in the expanded range restores the old cutoff. Paired comparison examples require an operator in **Adaptive routing**.
+
+Your gateway’s provider account pays for its model calls. Normal OpenClaw conversation costs are separate. The skill’s routing demo commands are specific to the simulator.
 
 ## Try automatic adaptive routing
 
@@ -193,13 +204,13 @@ The check reads the working skill folder. It requires zero findings, a zero risk
 4. Replace the sample version and notes below. Rehearse first. The dry run checks the target and file fingerprint without uploading. A stale installation pin is reported in rehearsal and blocks publication.
 
 ```sh
-python3 tools/clawhub_release.py dry-run 1.2.2
+python3 tools/clawhub_release.py dry-run 1.3.1
 ```
 
 5. When the release is approved, publish once.
 
 ```sh
-python3 tools/clawhub_release.py publish 1.2.2 --changelog "Describe the changes in this release"
+python3 tools/clawhub_release.py publish 1.3.1 --changelog "Describe the changes in this release"
 ```
 
 The command exports committed skill files into a fresh directory, rescans them, verifies both GitHub jobs and checks the original listing, owner, download count and CLI fingerprint. It uploads those same files with GitHub provenance. It never creates a replacement listing or migrates ownership.
@@ -207,8 +218,8 @@ The command exports committed skill files into a fresh directory, rescans them, 
 [Hosted ClawScan](https://docs.openclaw.ai/clawhub/cli#scan---slug-slug) runs after submission. The command waits up to 15 minutes and checks the public version, file hashes, icon, download count and final verdict. Even a clean status fails verification if ClawHub reports warnings. A failed verification cannot undo an upload. If interrupted, check the existing attempt before taking further action.
 
 ```sh
-clawhub skill publication @brianmcguire/headpond --version 1.2.2 --json
-python3 tools/clawhub_release.py verify 1.2.2
+clawhub skill publication @brianmcguire/headpond --version 1.3.1 --json
+python3 tools/clawhub_release.py verify 1.3.1
 ```
 
 Run `verify` from the released commit once the version is publicly tagged latest. It compares the public package with that commit without uploading. If a warning appears, inspect the audit and fix the cause in a new patch on the same listing.

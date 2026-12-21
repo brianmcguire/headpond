@@ -2,9 +2,9 @@
 
 **Headpond is an open-source gateway for LLM tokenomics.** It routes each business request to an approved model and shows what it cost to get a result your team accepted. See the tokens spent on the first attempt, the retries and the work that never passed review.
 
-**New in [v1.2.0](https://github.com/brianmcguire/headpond/releases/tag/v1.2.0)** · [Automatic adaptive routing](docs/adaptive-routing.md) · [OpenClaw setup](docs/openclaw.md) · [Upgrade](docs/agent-costs.md#upgrade-an-existing-installation) · [Watch the routing walkthrough (1:49)](https://youtu.be/u2SMFIHZnME)
+**New in [v1.3.0](https://github.com/brianmcguire/headpond/releases/tag/v1.3.0)** · [Enable adaptive routing on your workflows](docs/live-routing.md) · [Set up OpenClaw](docs/openclaw.md) · [Upgrade](docs/agent-costs.md#upgrade-an-existing-installation) · [Try the simulator](#try-automatic-adaptive-routing)
 
-A cheaper model can cost more if it needs several attempts. **Can more work stay local without lowering quality?** The new simulator uses reviewed outcomes and a side-by-side evidence check to decide whether to change one routing rule. Try a spending approval, watch the next request change models, then reject the result to see the rule roll back. Your existing gateway and its policies stay separate.
+A cheaper model can cost more if it needs several attempts. **Can more work stay local without lowering quality?** Run your own examples through two approved models and review both answers. When the private model meets your acceptance and savings targets, Headpond can change that workflow’s routing rule automatically. The next request uses the new policy. A failure or rejection on the expanded route restores the previous cutoff.
 
 ## Start the Headpond gateway first
 
@@ -24,6 +24,22 @@ The dashboard connects each run to its model calls, token use, estimated cost an
 
 [Try the Docker demo](#docker-quickstart) · [Register a model](docs/models.md) · [Design a workflow](docs/designer.md) · [Connect an application](docs/workflows.md#3-connect-an-application) · [Use OpenClaw](docs/openclaw.md) · [Watch the walkthrough](#watch-the-demo)
 
+## Enable automatic routing on a business workflow
+
+Use the [standard gateway with operator access](docs/models.md#1-enable-operator-access). Keep your existing application, workflow ID and OpenClaw skill.
+
+1. In **Models**, register two real OpenAI-compatible deployments and verify both their input and output rates. Use a private model first. The second can be hosted for approved general data. Restricted workflows require two private models.
+2. In **Workflow designer**, set the data boundary, model order, input length threshold, output cap and validation check. Publish the workflow.
+3. In [**Adaptive routing**](http://127.0.0.1:8080/routing), select that workflow and authorize one higher cutoff. Set the number of examples, minimum local acceptance, required cost reduction and estimate limit per pair.
+4. Preview each representative example, authorize both calls and review each output independently. The default gate needs ten distinct reviewed pairs, at least 90% local acceptance, acceptance at least as high as the baseline and at least 10% lower estimated cost per accepted result.
+5. When those checks pass, the gateway publishes a new policy revision automatically. Check the next request’s route in **Preview route**. Use **Roll back** to restore the prior rule at any time.
+
+[![Adaptive routing shows the active cutoff, two deployments, acceptance, comparative unit costs, and rollback. This example uses synthetic rates and reviews.](docs/media/live-routing.png)](docs/live-routing.md)
+
+**Billing.** Enabling a pilot and previewing a pair make no model calls. Running a comparison sends one request to each model. Your provider bills the accounts configured on your gateway. Normal traffic can incur charges for inference and eligible retries. The limits check estimates and cannot guarantee a final bill. Trial spend appears separately from business results. The screenshot uses test rates and synthetic replies.
+
+[Step-by-step setup, examples, rollback and troubleshooting](docs/live-routing.md) · [Configure prices and keys](docs/models.md) · [How to measure savings](#how-to-test-whether-routing-saves-money)
+
 ## Try automatic adaptive routing
 
 With Git and Docker Compose installed, open a terminal. If you already have an updated checkout, run only the last command from its root.
@@ -42,7 +58,7 @@ docker compose -f compose.adaptive.yaml up --build --wait
 
 [![The simulator compares cost per accepted result, checks signed and unsigned inputs, then records a reversible routing decision. Figures are synthetic.](docs/media/adaptive-routing.png)](docs/adaptive-routing.md)
 
-**Scope.** Automatic intake (`headpond.auto`) chooses a workflow locally under an existing policy. Automatic adaptive routing tests a change to the simulator’s public workflow. Only the latter changes a rule. It is opt-in and uses simulated providers and rates. The figures above illustrate how to evaluate a route. Measure customer savings separately with matched requests, verified rates and actual acceptance decisions.
+**Scope.** Automatic intake (`headpond.auto`) chooses a workflow locally under an existing policy. Adaptive routing changes one threshold in an eligible workflow. This separate simulator uses fictional data and rates. [Live routing](docs/live-routing.md) uses your configured models on the standard gateway. The figures above illustrate how to evaluate a route. Measure customer savings separately with matched requests, verified rates and actual acceptance decisions.
 
 [Full guide, Python setup and rollback](docs/adaptive-routing.md) · [Use it from OpenClaw](docs/openclaw.md#try-automatic-adaptive-routing) · [What moved into core](docs/routing-evidence.md)
 
@@ -103,7 +119,7 @@ curl -i http://127.0.0.1:8080/v1/chat/completions \
   --data '{"model":"headpond.auto","messages":[{"role":"user","content":"Draft release notes. We added CSV export and fixed sorting."}]}'
 ```
 
-**OpenClaw.** On the machine that runs the helper, install the skill with `openclaw skills install @brianmcguire/headpond --version 1.2.1`. For older installations, [upgrade the gateway and skill](docs/agent-costs.md#upgrade-an-existing-installation). In your current chat, ask the agent to run the skill's Python helper with `--list-workflows`. Confirm the IDs above, then send this request.
+**OpenClaw.** On the machine that runs the helper, install the skill with `openclaw skills install @brianmcguire/headpond --version 1.3.0`. For older installations, [upgrade the gateway and skill](docs/agent-costs.md#upgrade-an-existing-installation). In your current chat, ask the agent to run the skill's Python helper with `--list-workflows`. Confirm the IDs above, then send this request.
 
 > Use Headpond with headpond.auto. Send “Draft release notes. We added CSV export and fixed sorting.” once. Return the resolved workflow, model and run ID.
 
@@ -202,7 +218,7 @@ The offline scorecard works through an illustrative 1,000-request comparison. Tw
 
 Use Headpond when a team can define a repeatable job and decide what a usable answer looks like. The application can supply the workflow ID or request local classification. Compare both routes on the same work, including the extra calls each route needs to reach an accepted answer.
 
-The [adaptive simulator](docs/adaptive-routing.md) shows how to act on that comparison. It counts unsuccessful attempts, checks the local model against the hosted route on the same input and demonstrates automatic reversal when quality slips. A reviewer can trace the rule change separately from permission to spend and the decision to accept an answer.
+The [adaptive routing dashboard](docs/live-routing.md) lets workflow owners act on that comparison. It counts unsuccessful attempts, checks the local model against the hosted route on the same input and demonstrates automatic reversal when quality slips. A reviewer can trace the rule change separately from permission to spend and the decision to accept an answer.
 
 A platform team that primarily needs broad provider support, streaming, tenant authentication, quotas, or fleet-wide reliability should evaluate those requirements directly. Headpond is a single-machine, unauthenticated, buffered-text gateway. Its configurable upstream adapter supports compatible chat-completion endpoints. The operator is responsible for verifying that a deployment labeled private actually stays within the approved network. Keep the gateway bound to loopback.
 

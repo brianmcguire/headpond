@@ -10,6 +10,7 @@ const reasonLabels = {
   workflow_classification: "Local workflow decision",
   private_intake: "Private intake boundary",
   workflow_default: "Workflow default",
+  adaptive_local: "Adaptive routing · local threshold expanded",
   input_threshold: "Input length met the threshold",
   validation_escalation: "Escalated after validation failed",
 };
@@ -162,6 +163,19 @@ async function markOutcome(button, run, status) {
   }
 }
 
+function renderTrialSpend(trials) {
+  const note = byId("trial-spend");
+  note.hidden = !trials?.attempts;
+  if (note.hidden) return;
+  const cost = trials.priced === trials.attempts && trials.cost_nano != null
+    ? dollars(trials.cost_nano) + " estimated" : "total cost unknown";
+  const link = node("a", "Adaptive routing");
+  const id = byId("workflow-filter").value;
+  link.href = id ? "/routing?workflow=" + encodeURIComponent(id) : "/routing";
+  note.replaceChildren(link, " · " + trials.attempts + " trial attempts · " + cost +
+    ". Comparison calls are excluded from the business totals above.");
+}
+
 function renderHistory(runs, focusRun) {
   const history = byId("history");
   const expanded = new Set(Array.from(history.querySelectorAll("details[open]"), (item) => item.id));
@@ -174,16 +188,46 @@ function renderHistory(runs, focusRun) {
     details.id = "run-" + run.id;
     details.open = run.id === focusRun || expanded.has(details.id);
     const summary = node("summary");
-    summary.append(node("strong", run.workflow), node("span", (statuses[run.status] || run.status.replaceAll("_", " ")) +
+    const trial = {trial_local: "Local trial", trial_baseline: "Baseline trial"}[run.strategy];
+    summary.append(node("strong", run.workflow + (trial ? " · " + trial : "")), node("span", (statuses[run.status] || run.status.replaceAll("_", " ")) +
       (run.outcome ? " · " + run.outcome : "") + " · " + dateFormat.format(new Date(run.created_at))));
     details.append(summary);
     details.append(node("p", (run.strategy === "automatic" ? "Inferred workflow" : "Explicit workflow") + (run.pair_id ? " · benchmark" : "") + " · " + run.data_class + " · " + run.policy_revision + " · " + run.id, "empty"));
     for (const attempt of run.attempts) details.append(attemptRow(attempt));
     if (run.status === "awaiting_approval") details.append(reviewLink(run.id, true), node("br"));
-    if (run.status === "validated" && run.outcome === null) details.append(outcomeButtons(run.id, run.workflow));
+    if (trial && !run.outcome) details.append(node("p", "Review both replies together in the original adaptive routing tab.", "empty"));
+    else if (run.status === "validated" && run.outcome === null) details.append(outcomeButtons(run.id, run.workflow));
     details.append(receiptLink(run.id));
     return details;
   }));
+}
+
+const pilotModes = {learning: "In review", active: "Expanded local route", paused: "Pilot paused"};
+
+function routingStatus(selected) {
+  if (routingLab) return;
+  const status = pilotModes[selected?.pilot_mode];
+  byId("routing-setup").href = selected?.mode === "openai" ? "/routing?workflow=" + encodeURIComponent(selected.id) : "/routing";
+  byId("routing-setup").textContent = status ? "View pilot" : "Configure routing";
+  byId("lab-copy").textContent = status
+    ? selected.label + " · " + status + " · Current threshold " + selected.threshold.toLocaleString() + " characters."
+    : "Compare your approved models and route more work locally when quality and cost targets hold.";
+}
+
+function updateRouting(policy) {
+  const changes = [];
+  for (const item of catalog) {
+    const fresh = policy.workflows.find(w => w.id === item.id);
+    if (!fresh) continue;
+    if (item.pilot_mode === "active" && fresh.pilot_mode === "off") {
+      changes.push(item.label + " · Adaptive routing rolled back to " + fresh.threshold + " characters.");
+    }
+    item.pilot_mode = fresh.pilot_mode;
+    item.threshold = fresh.threshold;
+  }
+  if (changes.length) byId("notice").append(" " + changes.join(" "));
+  byId("policy-status").textContent = "Provider · " + policy.revision;
+  routingStatus(catalog.find(item => item.id === byId("workflow").value));
 }
 
 async function refresh(focusRun) {
@@ -194,6 +238,7 @@ async function refresh(focusRun) {
     const { body } = await api("/api/dashboard?" + query);
     if (request !== refreshing) return;
     updateTotals(body.totals);
+    renderTrialSpend(body.trials);
     renderMix(body.mix, body.totals.attempts);
     renderHistory(body.runs, focusRun);
     const latest = body.runs.find(row => row.id === currentReceipt?.run_id);
@@ -202,6 +247,11 @@ async function refresh(focusRun) {
       renderCard(currentReceipt, false);
     }
     renderComparisons(body.comparisons);
+    // A provider failure or rejected result may have restored the previous threshold.
+    if (!routingLab && catalog.some(w => w.mode === "openai")) {
+      const policy = await api("/api/workflows");
+      if (request === refreshing) updateRouting(policy.body);
+    }
   } catch (error) {
     if (request === refreshing) announce(error.message, true);
   }
@@ -347,6 +397,7 @@ function fillPrompt() {
   showResult(null);
   const selected = catalog.find((item) => item.id === byId("workflow").value);
   const id = byId("workflow").value;
+  routingStatus(selected);
   const sample = selected?.sample || catalog.find(item => intake?.sample_id === item.id)?.sample || "";
   byId("prompt").value = sample;
   byId("chat-example").textContent = "Preview this Headpond request with " + id +
@@ -537,6 +588,7 @@ async function loadLab() {
   try {
     routingLab = (await api("/api/features")).body.adaptive === true;
   } catch { return; }
+  byId("routing-link").hidden = routingLab;
   if (!routingLab) return;
   byId("lab-setup").hidden = true;
   byId("lab-tools").hidden = false;

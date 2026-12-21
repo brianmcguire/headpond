@@ -417,6 +417,7 @@ run(async () => {
     $("simulated").hidden = false;
     return;
   }
+  $("routing-link").hidden = false;
   const {mode} = await request("/api/model-access");
   if (mode === "disabled") message("Editing is disabled by the gateway operator.", true);
   else $(mode).hidden = false;

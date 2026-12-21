@@ -14,7 +14,7 @@
   <header class="topbar">
     <div class="wrap topbar-inner">
       <a class="brand" href="/"><img class="mark" alt="" src="/headpond.png" width="42" height="42">Headpond</a>
-      <nav><a href="/" aria-current="page">Dashboard</a><a href="/designer">Workflow designer</a><a href="/models">Models</a></nav>
+      <nav><a href="/" aria-current="page">Dashboard</a><a href="/designer">Workflow designer</a><a href="/models">Models</a><a id="routing-link" href="/routing" hidden>Adaptive routing</a></nav>
       <span class="label top-status" id="policy-status">Loading policy</span>
     </div>
   </header>
@@ -30,9 +30,12 @@
     <aside class="routing-entry" aria-label="Automatic adaptive routing">
       <div>
         <strong>Automatic adaptive routing</strong>
-        <p id="lab-copy">Compare local and cloud costs, test a policy change and see when it rolls back.</p>
+        <p id="lab-copy">Compare approved models on your own examples. Let a workflow route more work locally when quality and cost targets hold.</p>
       </div>
-      <a class="link-button" id="lab-setup" href="https://github.com/brianmcguire/headpond/blob/main/docs/adaptive-routing.md">Set up the routing lab ↗</a>
+      <div class="actions" id="lab-setup">
+        <a class="link-button" id="routing-setup" href="/routing">Configure routing</a>
+        <a class="link-button" href="https://github.com/brianmcguire/headpond/blob/main/docs/adaptive-routing.md">Try the simulator ↗</a>
+      </div>
       <nav class="actions" id="lab-tools" aria-label="Routing lab" hidden>
         <a class="link-button" href="/adaptive">Adaptive routing</a>
         <a class="link-button" href="/spend" id="approvals">Spending approvals</a>
@@ -114,6 +117,7 @@
       </div>
       <p id="guide-tip" class="notice" role="status" hidden>Review both attempts on the expanded invoice and choose an outcome below. The total includes all invoices in this view. Then <a href="/private-intake">compare two vendor packets →</a></p>
       <dl class="metrics" id="metrics"></dl>
+      <p class="notice" id="trial-spend" hidden></p>
       <div class="lower">
         <section class="panel mix-box" aria-labelledby="mix-title">
           <h3 id="mix-title">Attempts by deployment</h3>

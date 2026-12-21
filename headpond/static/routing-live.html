@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="/headpond.png">
+  <title>Headpond · Adaptive routing</title>
+  <link rel="stylesheet" href="/dashboard.css">
+  <link rel="stylesheet" href="/routing.css">
+  <link rel="stylesheet" href="/routing-live.css">
+  <script src="/routing-live.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <a class="brand" href="/"><img class="mark" alt="" src="/headpond.png" width="42" height="42">Headpond</a>
+      <nav><a href="/">Dashboard</a><a href="/designer">Workflow designer</a><a href="/models">Models</a><a href="/routing" aria-current="page">Adaptive routing</a></nav>
+      <span class="label top-status" id="revision">Operator access</span>
+    </div>
+  </header>
+  <main class="wrap" id="content">
+    <div class="intro">
+      <div>
+        <h1>Adaptive routing</h1>
+        <p>Test when longer requests can stay local without sacrificing quality.</p>
+      </div>
+      <a class="link-button" href="https://github.com/brianmcguire/headpond/blob/main/docs/live-routing.md" target="_blank" rel="noopener noreferrer">Setup guide ↗</a>
+    </div>
+    <p id="notice" role="status">Checking gateway access…</p>
+    <section class="panel" id="simulator" hidden>
+      <h2>This gateway runs the simulator</h2>
+      <p>Use the standard gateway to connect real models and enable routing on your business workflows.</p>
+      <a class="link-button" href="/adaptive">Open the routing lab</a>
+    </section>
+    <div id="entry" hidden>
+      <section class="panel" id="setup" hidden>
+        <h2>Enable operator access</h2>
+        <p>Set a private designer token on the standard gateway. Use that same token to unlock Models, Workflow designer and Adaptive routing.</p>
+        <div class="actions"><a class="link-button" href="/models">Set up model access</a><a href="/routing">Reload after setup</a></div>
+      </section>
+      <form id="unlock" class="panel" autocomplete="off" hidden>
+        <h2>Unlock routing</h2>
+        <p>Use the gateway’s designer token. Keep your provider keys in Models.</p>
+        <label>Designer token<input id="token" type="password" required autocomplete="off" spellcheck="false"></label>
+        <button type="submit" class="primary">Unlock routing</button>
+      </form>
+      <section class="steps">
+        <h2>How a route changes</h2>
+        <ol>
+          <li><strong>Pick a business workflow.</strong> Start with two approved, priced models and an input length threshold.</li>
+          <li><strong>Review paired examples.</strong> You choose what to send to both models. Compare each answer against the same criteria.</li>
+          <li><strong>Watch the live rule.</strong> When the checks pass, Headpond changes one threshold. If local quality slips, the earlier rule returns.</li>
+        </ol>
+      </section>
+    </div>
+    <div id="workspace" hidden>
+      <div class="actions" id="selector">
+        <label>Business workflow<select id="workflow"></select></label>
+        <a id="edit" href="/designer">Edit workflow</a>
+        <a href="/models">Models</a>
+        <button type="button" class="secondary" id="refresh">Refresh</button>
+        <button type="button" class="secondary" id="lock">Lock</button>
+      </div>
+      <section id="problem" class="panel" hidden>
+        <h2>Prepare this workflow</h2>
+        <p id="problem-text"></p>
+        <ol>
+          <li>In <a href="/models">Models</a>, register a private deployment and an approved second deployment. Verify input and output prices for both.</li>
+          <li>In <a id="configure" href="/designer">Model routing</a>, select the private model first. Choose an eligible second model and set the character threshold where it should take over.</li>
+          <li>Publish the workflow, then return here to configure its pilot. Restricted work requires two private models.</li>
+        </ol>
+        <a class="link-button" href="/designer?new">+ New workflow</a>
+      </section>
+      <section id="rule" class="policy" hidden>
+        <div>
+          <div class="kicker" id="mode"></div>
+          <h2 id="headline"></h2>
+          <p id="reason"></p>
+        </div>
+        <div class="route">
+          <span>Current threshold</span>
+          <strong id="threshold"></strong>
+          <span id="classification"></span>
+        </div>
+      </section>
+      <div id="details" hidden>
+        <div id="deployments">
+          <div><span class="kicker">Local candidate</span><strong id="local-id"></strong><span id="local-model"></span></div>
+          <div><span class="kicker">Baseline deployment</span><strong id="baseline-id"></strong><span id="baseline-model"></span></div>
+        </div>
+        <form id="enable" class="panel" hidden>
+          <h2>Set the conditions for one automatic change</h2>
+          <p>The local model must meet your targets and match or beat baseline acceptance. Stop or roll back the pilot before editing this workflow or its models.</p>
+          <div class="conditions">
+            <label>New threshold (characters)<input type="number" id="target" max="32000" required></label>
+            <label>Minimum reviewed pairs<input type="number" id="min-pairs" min="10" max="500" required></label>
+            <label>Minimum local acceptance (%)<input type="number" id="min-acceptance" min="90" max="100" required></label>
+            <label>Minimum cost reduction (%)<input type="number" id="min-savings" min="10" max="100" required></label>
+            <label>Estimate limit per pair (USD)<input id="limit" inputmode="decimal" pattern="(0|[1-9][0-9]{0,5})(\.[0-9]{1,9})?" title="Enter a positive USD amount with up to nine decimal places." maxlength="16" placeholder="e.g. 0.05" required></label>
+          </div>
+          <p class="caption">Enabling and previewing make no model calls. Running a comparison sends one request to each model. Providers bill the accounts configured on this gateway. The limit checks the combined estimate, and actual charges can vary.</p>
+          <label class="consent"><input type="checkbox" id="enable-consent" required><span id="change-copy"></span></label>
+          <button type="submit" class="primary">Enable adaptive routing</button>
+        </form>
+        <section id="control" class="actions" hidden aria-label="Pilot controls">
+          <p id="rules"></p>
+          <a id="traffic" href="/">View workflow runs</a>
+          <button id="stop" type="button" class="secondary">Stop pilot</button>
+        </section>
+        <div class="layout" id="results" hidden>
+          <section id="testing" class="panel">
+            <h2>Compare a request</h2>
+            <p id="instructions"></p>
+            <form id="preview" autocomplete="off">
+              <label>Test input<textarea id="text" rows="5" required spellcheck="false" placeholder="Use a distinct, representative example approved for both models."></textarea></label>
+              <div class="actions">
+                <button class="secondary" type="submit">Preview comparison</button>
+                <span class="caption" id="length"></span>
+              </div>
+            </form>
+            <form id="compare" hidden>
+              <div id="estimate"></div>
+              <label class="consent"><input type="checkbox" id="send-consent" required><span id="send-copy"></span></label>
+              <button type="submit" class="primary">Run comparison</button>
+            </form>
+          </section>
+          <aside id="score" class="panel">
+            <h2 id="score-title">Cost per accepted result</h2>
+            <p id="progress" class="caption"></p>
+            <progress id="meter" aria-label="Reviewed pairs toward the minimum"></progress>
+            <div id="metrics"></div>
+            <p id="savings"></p>
+            <p class="caption">Estimated spend for each model divided by results you accepted. Only reviewed pairs count here. A dash means there isn’t enough data.</p>
+          </aside>
+        </div>
+        <form id="review" class="panel" hidden>
+          <h2 tabindex="-1" id="review-title">Review both answers</h2>
+          <p>Judge each output independently. Headpond shows responses once. Leaving this page before saving can require restarting the pilot.</p>
+          <details><summary>Original input</summary><pre id="original"></pre></details>
+          <div id="outputs"></div>
+          <p id="review-note"></p>
+          <button type="submit" class="primary" id="save">Save both reviews</button>
+        </form>
+      </div>
+      <section class="panel" id="history-panel" hidden>
+        <h2>Decision history</h2>
+        <div id="events"></div>
+      </section>
+    </div>
+    <footer>
+      <p>Adaptive routing changes a workflow’s model threshold. Automatic intake identifies workflows and always stays on private routes.</p>
+      <a href="/designer">Workflow designer</a>
+      <a href="https://github.com/brianmcguire/headpond/blob/main/docs/adaptive-routing.md" target="_blank" rel="noopener noreferrer">Try the simulator ↗</a>
+    </footer>
+  </main>
+</body>
+</html>

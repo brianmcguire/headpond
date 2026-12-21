@@ -1,6 +1,6 @@
 # Configure a business workflow and send the first request
 
-For a business application, keep the workflow ID stable while you change its model rules. To see an opt-in rule change based on cost and human review, use the [separate adaptive routing simulator](adaptive-routing.md). It cannot change the policies you build here.
+Keep the workflow ID stable while you change its model rules. After publishing two approved models and an input threshold, [enable adaptive routing for that workflow](live-routing.md) to compare costs and outcomes on real requests.
 
 **Prefer a visual setup?** [Create, preview and publish in the dashboard](designer.md) without editing a file. Start there for a new business workflow. The instructions below are the alternative for operators who manage a base policy in source control.
 
