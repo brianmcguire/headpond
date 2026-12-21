@@ -46,7 +46,7 @@ legend { font-weight: 700; padding-inline: 5px; }
 fieldset pre { flex: 1; font: inherit; max-height: 28rem; overflow: auto; margin: 0; }
 fieldset label { display: flex; gap: 7px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px; cursor: pointer; }
 fieldset label:has(:checked) { background: var(--soft); border-color: var(--accent); }
-input[type=radio] { accent-color: var(--accent); margin: 0; }
+fieldset input[type=radio] { accent-color: var(--accent); margin: 0; width: 18px; height: 18px; flex: 0 0 18px; padding: 0; align-self: center; }
 #events .record { grid-template-columns: minmax(150px,auto) 1fr; }
 @media(max-width:730px) {
   #entry, #rule, #results, #results:has(#testing[hidden]) #metrics, #outputs, #events .record { grid-template-columns: minmax(0,1fr); }

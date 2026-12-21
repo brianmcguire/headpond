@@ -119,7 +119,7 @@ curl -i http://127.0.0.1:8080/v1/chat/completions \
   --data '{"model":"headpond.auto","messages":[{"role":"user","content":"Draft release notes. We added CSV export and fixed sorting."}]}'
 ```
 
-**OpenClaw.** On the machine that runs the helper, install the skill with `openclaw skills install @brianmcguire/headpond --version 1.3.0`. For older installations, [upgrade the gateway and skill](docs/agent-costs.md#upgrade-an-existing-installation). In your current chat, ask the agent to run the skill's Python helper with `--list-workflows`. Confirm the IDs above, then send this request.
+**OpenClaw.** On the machine that runs the helper, install the skill with `openclaw skills install @brianmcguire/headpond --version 1.3.1`. For older installations, [upgrade the gateway and skill](docs/agent-costs.md#upgrade-an-existing-installation). In your current chat, ask the agent to run the skill's Python helper with `--list-workflows`. Confirm the IDs above, then send this request.
 
 > Use Headpond with headpond.auto. Send “Draft release notes. We added CSV export and fixed sorting.” once. Return the resolved workflow, model and run ID.
 
@@ -127,11 +127,16 @@ curl -i http://127.0.0.1:8080/v1/chat/completions \
 
 ## Watch the demo
 
-[![HeadPond for OpenClaw. Automatic Adaptive Routing.](docs/media/automatic-routing-thumbnail.png)](https://youtu.be/S5v2CVljuOM)
+[![HeadPond for OpenClaw. Automatic Adaptive Routing.](docs/media/automatic-routing-thumbnail.png)](https://youtu.be/trWJYw8RCO0)
+
+- [Automatic adaptive routing and LLM tokenomics (2:28)](https://youtu.be/trWJYw8RCO0). Connect a private model and an approved baseline, review paired answers and verify the new cutoff in the dashboard. [Set up your own workflow](docs/live-routing.md).
+- [Which model gets the job? An animated OpenClaw demo (2:10)](https://youtu.be/wv3usSpmylo). Follow Pip through a missed fact, a routing change and a retry. See how rejected answers affect cost per accepted result. [Try an agent request](docs/agent-costs.md#try-it-without-credentials).
+
+Both videos use illustrative examples and rates. [Download the videos and English captions](https://github.com/brianmcguire/headpond/releases/tag/v1.3.0).
+
+### Separate simulator walkthrough
 
 - [Headpond for OpenClaw · Automatic adaptive routing (1:49)](https://youtu.be/u2SMFIHZnME). Jump to [a spending exception](https://youtu.be/u2SMFIHZnME?t=19), [missing evidence](https://youtu.be/u2SMFIHZnME?t=46) or [the separate real-model trial](https://youtu.be/u2SMFIHZnME?t=83). The OpenShell isolation tests and real hardware shown in the video are [documented separately](docs/routing-evidence.md).
-- [LLM tokenomics overview (2:45)](https://youtu.be/S5v2CVljuOM). Follow a request through validation, retry and review to see why both attempts affect the cost of an accepted result.
-- [Agent walkthrough (1:30)](https://youtu.be/leiSzJrNx3Q). Follow OpenClaw from a cost preview to a receipt. [Reproduce the example](docs/agent-costs.md#try-it-without-credentials) or [download the original video and captions](https://github.com/brianmcguire/headpond/releases/tag/v1.1.0).
 
 ## Docker quickstart
 
