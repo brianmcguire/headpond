@@ -46,6 +46,13 @@ class ReleaseChecks(unittest.TestCase):
         with self.assertRaises(release.Blocked):
             release.validate_capabilities(manifest.replace("simulator-only", "available"))
 
+    def test_description_discloses_both_simulator_operations(self):
+        manifest = (release.ROOT / release.SKILL / "SKILL.md").read_text()
+        header, body = manifest.split("\n---\n", 1)
+        for term in ("adaptive routing status", "simulated spending requests", "smoke test"):
+            with self.subTest(missing=term), self.assertRaises(release.Blocked):
+                release.validate_capabilities(header.replace(term, "a demo") + "\n---\n" + body)
+
     def test_safe_recommendation_alone_is_insufficient(self):
         for change in (
             {"risk_assessment": dict(self.report["risk_assessment"], score=7)},

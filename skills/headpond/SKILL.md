@@ -1,6 +1,6 @@
 ---
 name: headpond
-description: Use OpenClaw to list business workflows, preview a route and its estimated cost, submit one request to your local Headpond gateway and look up a receipt by run ID. The receipt shows token use and estimated cost for each attempt.
+description: Use OpenClaw to list workflows, preview routes and costs, send a request or smoke test and read token and cost receipts from your local Headpond gateway. In the separate simulator, check adaptive routing status and submit simulated spending requests for demo packets.
 homepage: https://github.com/brianmcguire/headpond
 allowed-tools: 'exec(python3 "{baseDir}/scripts/headpond_call.py":*) Env(HEADPOND_PORT) Fetch(GET http://127.0.0.1:{port}/healthz) Fetch(GET http://127.0.0.1:{port}/v1/models) Fetch(POST http://127.0.0.1:{port}/api/preview) Fetch(POST http://127.0.0.1:{port}/v1/chat/completions) Fetch(GET http://127.0.0.1:{port}/api/runs/{run_id}/receipt) Fetch(GET http://127.0.0.1:{port}/api/adaptive) Fetch(POST http://127.0.0.1:{port}/api/spend/request)'
 metadata: {"openclaw":{"requires":{"bins":["python3"]}}}
@@ -44,7 +44,7 @@ Return the helper to the team gateway for the remaining examples. Automatic inta
 
 ## Preview the cost before running a workflow
 
-With the v1.3.0 gateway running the team example above and skill v1.3.2 installed, try this in OpenClaw.
+With the v1.3.0 gateway running the team example above and skill v1.3.3 installed, try this in OpenClaw.
 
 > Preview Headpond workflow release.notes for “Draft release notes. We added CSV export.” Use a $0.01 estimate limit. Show the route, possible retry, total estimate and decision. Stop before execution.
 
@@ -83,7 +83,7 @@ The team policy from the startup steps above contains **project.brief** and **re
 With the gateway running, use a second terminal to install the skill for your agent. For an existing installation, use `openclaw skills update @brianmcguire/headpond` in place of the install command.
 
 ```sh
-openclaw skills install @brianmcguire/headpond --version 1.3.2
+openclaw skills install @brianmcguire/headpond --version 1.3.3
 openclaw skills info headpond
 ```
 

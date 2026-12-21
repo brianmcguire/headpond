@@ -84,9 +84,14 @@ def validate_capabilities(manifest):
     descriptions = re.findall(r"^description:\s*(.+)$", parts[1], re.M)
     require(len(descriptions) == 1, "Expected one inline client description")
     summary = descriptions[0].lower()
-    require(all(term in summary for term in ("gateway", "preview", "receipt")),
-            "Describe the gateway client's preview and receipt features")
-    require(not re.search(r"\badaptive\b|\bcompar\w*|per accepted|\b(?:enable|configure) routing", summary),
+    require(all(term in summary for term in ("gateway", "workflow", "preview", "request", "smoke", "receipt")),
+            "Describe the gateway client's workflow, preview, request, smoke test and receipt features")
+    statements = re.split(r"[.!?]\s+", summary)
+    require(any("simulator" in s and "adaptive routing status" in s
+                and re.search(r"simulated spend(?:ing)? requests?", s) for s in statements),
+            "Disclose simulator status and simulated spending requests in the description")
+    require(not re.search(r"\bcompar\w*|per accepted|\b(?:enable|configure|change) (?:\w+ )*routing", summary)
+            and all("adaptive" not in s or "simulator" in s for s in statements),
             "Keep dashboard-only routing controls and cost comparisons out of the client description")
     body = parts[2].lower()
     require(any("simulator-only" in line and "--routing-status" in line
