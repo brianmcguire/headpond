@@ -9,10 +9,39 @@ import sys
 from tempfile import TemporaryDirectory
 from threading import Thread
 import unittest
+from xml.etree import ElementTree
 
 from headpond.__main__ import Handler, Server
 from headpond.ledger import Ledger
 from headpond.policy import load_policy
+
+
+class SkillPackageTest(unittest.TestCase):
+    def test_bundled_frog_is_a_standalone_drawing(self):
+        skill = Path("skills/headpond")
+        settings = (skill / "agents/openai.yaml").read_text()
+        for size in ("small", "large"):
+            self.assertIn(f'icon_{size}: "assets/headpond.svg"', settings)
+        icon = skill / "assets/headpond.svg"
+        self.assertFalse((skill / "assets/headpond.png").exists())
+        drawing = ElementTree.parse(icon).getroot()
+        svg = "{http://www.w3.org/2000/svg}"
+        self.assertEqual(drawing.tag, svg + "svg")
+        elements = {svg + tag for tag in ("svg", "title", "g", "rect", "ellipse", "circle", "path")}
+        for node in drawing.iter():
+            self.assertIn(node.tag, elements)
+            for key, value in node.items():
+                self.assertFalse(key.startswith("on") or key.endswith("href") or key == "style")
+                self.assertNotIn("url(", value.lower())
+
+    def test_gateway_setup_lives_with_the_gateway(self):
+        skill = Path("skills/headpond/SKILL.md").read_text()
+        guide = Path("docs/openclaw.md").read_text()
+        self.assertIn("docs/openclaw.md#start-the-team-demo", skill)
+        self.assertIn("## Start the team demo", guide)
+        for path in ("config/workflows.example.json", "config/team.local.json", "data/team.sqlite3"):
+            self.assertNotIn(path, skill)
+            self.assertIn(path, guide)
 
 
 class SkillTest(unittest.TestCase):
@@ -29,7 +58,8 @@ class SkillTest(unittest.TestCase):
 
     def helper(self, option, payload=None, *args):
         return subprocess.run(
-            [sys.executable, "skills/headpond/scripts/headpond_call.py", option, *args],
+            # Run the packaged helper without the checkout or site packages on its import path.
+            [sys.executable, "-I", "-S", "skills/headpond/scripts/headpond_call.py", option, *args],
             env={**os.environ, "HEADPOND_PORT": str(self.server.server_port)},
             input=json.dumps(payload), capture_output=True, text=True, timeout=10,
         )

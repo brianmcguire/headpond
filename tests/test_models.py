@@ -140,7 +140,8 @@ class ModelTests(unittest.TestCase):
         self.addCleanup(server.shutdown)
         base = f"http://127.0.0.1:{server.server_port}"
         with urlopen(base + "/headpond.png") as response:
-            self.assertEqual(response.read(), Path("skills/headpond/assets/headpond.png").read_bytes())
+            self.assertEqual(response.headers.get_content_type(), "image/png")
+            self.assertEqual(response.read(), Path("headpond/static/headpond.png").read_bytes())
         for page in ("", "models", "designer"):
             with urlopen(base + "/" + page) as response:
                 self.assertIn(b'src="/headpond.png"', response.read())
