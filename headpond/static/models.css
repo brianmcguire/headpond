@@ -11,6 +11,10 @@ h2 { font-size: 1.26rem; }
 .access pre { background: var(--field); padding: 15px; border-radius: 8px; font-size: .84rem; }
 #notice, #feedback, #impact { background: var(--soft); border-radius: 8px; padding: 12px; font-size: .92rem; margin: 14px 0; overflow-wrap: anywhere; }
 #notice.error, #feedback.error { background: #ffede7; color: var(--danger); }
+#simulated a { color: var(--accent); font-weight: 700; }
+#simulators { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: 14px; margin-top: 18px; }
+#simulators div { background: var(--field); padding: 15px; border-radius: 8px; overflow-wrap: anywhere; }
+#simulators p { margin-top: 8px; font-variant-numeric: tabular-nums; }
 #count, .pill { padding: 5px 10px; color: var(--accent); background: var(--soft); border-radius: 30px; font-size: .79rem; }
 aside h2, .heading, .estimate, .price-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
 #registered { display: grid; gap: 9px; margin: 17px 0; }

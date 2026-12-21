@@ -1,5 +1,7 @@
 """Run Headpond's local HTTP API and dashboard."""
 
+import argparse
+from contextlib import closing
 import json
 import os
 import re
@@ -29,6 +31,11 @@ ASSETS = {
     "/dashboard.css": ("dashboard.css", "text/css; charset=utf-8"),
     "/dashboard.js": ("dashboard.js", "text/javascript; charset=utf-8"),
 }
+for page in ("adaptive", "spend", "private-intake"):
+    ASSETS["/" + page] = (page + ".html", "text/html; charset=utf-8")
+    ASSETS["/" + page + ".js"] = (page + ".js", "text/javascript; charset=utf-8")
+ASSETS["/routing.js"] = ("routing.js", "text/javascript; charset=utf-8")
+ASSETS["/routing.css"] = ("routing.css", "text/css; charset=utf-8")
 LOCAL_HOST = re.compile(r"(?:localhost|127\.0\.0\.1|\[::1\])(?::[0-9]{1,5})?\Z")
 RECEIPT_PATH = re.compile(r"/api/runs/([a-f0-9]{32})/receipt\Z")
 OUTCOME_PATH = re.compile(r"/api/runs/([a-f0-9]{32})/outcome\Z")
@@ -36,11 +43,19 @@ MAX_BODY = 262_144
 
 
 class Server(ThreadingHTTPServer):
-    def __init__(self, address, policy, ledger, designer=None, *, estimate_limit=None):
+    def __init__(self, address, policy, ledger, designer=None, *, estimate_limit=None, adaptive=False):
         self.estimate_limit = estimate_limit
         self.designer = designer
         self.policy = policy
         self.ledger = ledger
+        if adaptive:
+            from .spending import Spend
+            if (not policy.demo or not designer or designer.disabled or designer.token or designer.registry
+                    or not {"vendor.intake", "vendor.intake.public"} <= policy.workflows.keys()
+                    or any(d["adapter"] != "demo" for d in designer.deployments().values())):
+                raise ValueError("Use the bundled simulated adaptive policy without model credentials.")
+            ledger.spending = Spend(ledger, designer, {"threshold_usd": "0.000417", "expires_seconds": 300},
+                                    estimate_limit=estimate_limit)
         super().__init__(address, Handler)
 
 
@@ -94,9 +109,20 @@ class Handler(BaseHTTPRequestHandler):
         origin = self.headers.get("Origin")
         if not LOCAL_HOST.fullmatch(host) or (origin is not None and origin != "http://" + host):
             raise RequestError("local_only", "Use this preview from its localhost address.", 403)
+        gate = getattr(self.server.ledger, "spending", None)
+        if gate is not None:
+            with gate.guard():
+                return self.dispatch_local(method, gate, bool(origin) and self.headers.get("X-HeadPond-Review") == "browser")
+        return self.dispatch_local(method)
+
+    def dispatch_local(self, method, gate=None, reviewer=False):
         target = urlsplit(self.path)
         path = target.path
         designer = self.server.designer
+        if method == "GET" and path == "/api/features":
+            return self.json_reply(200, {"adaptive": gate is not None})
+        if gate and (path == "/api/adaptive" or path.startswith("/api/spend")):
+            return self.json_reply(200, gate.dispatch(method, path, self.read_body, reviewer))
         if designer and path.startswith("/api/models"):
             if not designer.token:
                 raise RequestError("setup", "Set HEADPOND_DESIGNER_TOKEN to enable model management.", 403)
@@ -113,6 +139,28 @@ class Handler(BaseHTTPRequestHandler):
                 return self.json_reply(200, designer.apply(path.rsplit("/", 1)[1], self.read_body()))
         policy = designer.active if designer else self.server.policy
         ledger = self.server.ledger
+
+        if gate and path.startswith("/api/vendor/") and "vendor.intake" in policy.workflows:
+            from . import vendor, vendor_routing
+            if method == "GET" and path == "/api/vendor/fixtures":
+                return self.json_reply(200, vendor_routing.fixtures())
+            if method == "GET" and path == "/api/vendor/reviews":
+                return self.json_reply(200, vendor.reviews(ledger, policy))
+            if path == "/api/vendor/routing":
+                if method == "GET":
+                    return self.json_reply(200, vendor_routing.catalog(policy, designer))
+                if method == "PUT":
+                    if not reviewer:
+                        raise RequestError("browser_only", "Use the local review page.", 403)
+                    return self.json_reply(200, vendor_routing.configure(policy, designer, self.read_body()))
+            if method == "POST" and path == "/api/vendor/routing/preview":
+                body = self.read_body()
+                fixtures = vendor_routing.fixtures()
+                if (set(body) != {"workflow", "fixture"} or not isinstance(body["fixture"], str)
+                        or body["fixture"] not in fixtures):
+                    raise RequestError("invalid_preview", "Choose a bundled fixture and workflow.")
+                return self.json_reply(200, vendor_routing.explain(
+                    policy, body["workflow"], fixtures[body["fixture"]], designer))
 
         if method == "GET":
             if path == "/api/model-access" and designer:
@@ -172,9 +220,14 @@ class Handler(BaseHTTPRequestHandler):
         outcome_match = OUTCOME_PATH.fullmatch(path)
         if method == "PUT" and outcome_match:
             body = self.read_body()
-            if set(body) != {"status"} or body["status"] not in ("accepted", "rejected"):
+            if (set(body) - {"status", "evidence_checked"} or body.get("status") not in ("accepted", "rejected")
+                    or type(body.get("evidence_checked", False)) is not bool):
                 raise RequestError("invalid_outcome", "Select accepted or rejected.")
-            result = ledger.outcome(outcome_match[1], body["status"])
+            result = ledger.outcome(outcome_match[1], body["status"], evidence_checked=body.get("evidence_checked", False))
+            if result == "evidence_missing":
+                raise RequestError(result, "Obtain Operations signoff before accepting this result.", 409)
+            if result == "evidence_unchecked":
+                raise RequestError(result, "Review the source evidence before accepting this result.", 409)
             if result == "missing":
                 raise RequestError("unknown_run", "That request was not found.", 404)
             if result == "conflict":
@@ -202,19 +255,42 @@ class Handler(BaseHTTPRequestHandler):
         self.handle_method("PUT")
 
 
+def database_for_mode(adaptive):
+    # Ledger startup recovers unfinished runs. Check the file before that can happen.
+    if adaptive:
+        path = Path(os.environ.get("HEADPOND_ADAPTIVE_DB", "data/adaptive.sqlite3"))
+    else:
+        path = Path(os.environ.get("HEADPOND_DB", "data/headpond.sqlite3"))
+    if path.is_file() and path.stat().st_size:
+        with closing(sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True)) as db:
+            tables = {row[0] for row in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+        if tables and ("adaptive_events" in tables) != adaptive:
+            raise ValueError("Use different database files for the standard gateway and the routing lab.")
+    return path
+
+
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--adaptive", action="store_true", help="Run the isolated automatic routing simulator.")
+    args = parser.parse_args()
     try:
-        seed = json.loads(Path(os.environ.get("HEADPOND_CONFIG", "config/demo.json")).read_text(encoding="utf-8"))
-        ledger = Ledger(os.environ.get("HEADPOND_DB", "data/headpond.sqlite3"))
+        adaptive = args.adaptive
+        config = "config/adaptive.json" if adaptive else os.environ.get("HEADPOND_CONFIG", "config/demo.json")
+        if not adaptive and Path(config).resolve() == Path("config/adaptive.json").resolve():
+            raise ValueError("Start the routing lab with python3 -m headpond --adaptive.")
+        if adaptive and (os.environ.get("HEADPOND_DESIGNER_TOKEN") or os.environ.get("HEADPOND_DESIGNER") == "off"):
+            raise ValueError("Start the routing lab from a clean shell with the demo designer enabled and no operator token.")
+        seed = json.loads(Path(config).read_text(encoding="utf-8"))
+        ledger = Ledger(database_for_mode(adaptive))
         designer = Designer(seed, ledger, os.environ.get("HEADPOND_DESIGNER_TOKEN"),
                             os.environ.get("HEADPOND_DESIGNER") == "off")
         policy = designer.active
         host = os.environ.get("HEADPOND_HOST", "127.0.0.1")
-        port = int(os.environ.get("HEADPOND_PORT", "8080"))
+        port = int(os.environ.get("HEADPOND_PORT", "8097" if adaptive else "8080"))
         configured = os.environ.get("HEADPOND_MAX_ESTIMATE_USD")
         limit = parse_limit(configured) if configured is not None else None
-        with Server((host, port), policy, ledger, designer, estimate_limit=limit) as server:
-            print(f"Headpond listening on {host}:{server.server_port} with policy {policy.revision}", flush=True)
+        with Server((host, port), policy, ledger, designer, estimate_limit=limit, adaptive=adaptive) as server:
+            print(f"Headpond listening on {host}:{server.server_port} with policy {designer.active.revision}", flush=True)
             try:
                 server.serve_forever()
             except KeyboardInterrupt:

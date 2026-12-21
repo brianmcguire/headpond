@@ -4,6 +4,8 @@
 
 The skill sends a text request when you ask it to use Headpond. Your usual OpenClaw model still handles the conversation and can see what you type. Headpond accounts for calls through its own gateway. It does not capture the rest of the agent's token use.
 
+The [team demo](#start-the-team-demo) shows how to configure a business workflow. The [adaptive simulator](#try-automatic-adaptive-routing) shows how to change a public routing rule using reviewed examples. Choose either to get started.
+
 ## Start the team demo
 
 For a fresh demo, open a terminal on the machine where the OpenClaw helper runs. Use Git and Python 3.11 or newer. These commands start a separate gateway with simulated models and prices. The gateway keeps its own policy and database. The skill needs neither file.
@@ -25,7 +27,7 @@ Leave the gateway running. Open the [dashboard](http://127.0.0.1:8080) and conti
 4. Install the [ClawHub skill](https://clawhub.ai/brianmcguire/skills/headpond) in the target agent's workspace. The helper requires Python 3 and permission to run locally. Add `--agent <agent-id>` to the commands when targeting a specific agent.
 
    ```sh
-   openclaw skills install @brianmcguire/headpond --version 1.1.3
+   openclaw skills install @brianmcguire/headpond --version 1.2.0
    openclaw skills info headpond
    ```
 
@@ -33,9 +35,30 @@ Leave the gateway running. Open the [dashboard](http://127.0.0.1:8080) and conti
 
 ## Tool scope
 
-Skill v1.1.3 bundles the Python helper, the skill instructions, the display settings and a self-contained SVG frog icon. The helper uses only the Python standard library. If you already run gateway v1.1.0, update just the skill with `openclaw skills update @brianmcguire/headpond`. Your gateway configuration, providers and run history stay in place.
+Skill v1.2.0 bundles the Python helper, the skill instructions, the display settings and a self-contained SVG frog icon. The helper uses only the Python standard library. Use the [matching gateway](agent-costs.md#upgrade-an-existing-installation) to try the simulator. Installing the skill alone leaves the gateway configuration, providers and history in place.
 
-Allow the bundled Python helper under your existing execution policy. It reads the optional `HEADPOND_PORT` setting and connects only to the local gateway at `127.0.0.1`. The [skill manifest](../skills/headpond/SKILL.md) lists the five method and path combinations for health, workflows, previews, execution and receipts. The declaration describes intended use. The host controls execution, and the gateway controls which providers can receive requests.
+Allow the bundled Python helper under your existing execution policy. It reads the optional `HEADPOND_PORT` setting and connects only to the local gateway at `127.0.0.1`. The [skill manifest](../skills/headpond/SKILL.md) lists the seven method and path combinations for health, workflows, previews, execution, receipts, routing status and a simulated spending request. The declaration describes intended use. The host controls execution, and the gateway controls which providers can receive requests.
+
+## Try automatic adaptive routing
+
+1. Start the [isolated simulator](adaptive-routing.md) from your checkout with `docker compose -f compose.adaptive.yaml up --build --wait` or `python3 -m headpond --adaptive`. Open [the dashboard](http://127.0.0.1:8097/adaptive). Keep this process running.
+2. Install or update the skill using step 4 above. Set **the helper’s** [local port](#use-another-local-port) to `8097` in the agent’s environment and reload its session. Alternatively, if 8080 is unused, start Compose with `HEADPOND_ADAPTIVE_PORT=8080 docker compose -f compose.adaptive.yaml up --build --wait` and leave the helper at its default. Use the same port in your browser.
+3. Ask **“Use Headpond to check routing status. What is the current cutoff and where would the public sample go?”** On a fresh simulator the cutoff is 400 characters. Status is read-only.
+4. Ask **“Run the Headpond public routing demo once. Show the spending decision and run ID.”** The fixed long packet pauses for permission. Open the returned review link in a browser on the same host. Approve once or decline. Never resubmit a held request to check its status. Ask for the receipt using the original run ID.
+5. Ask **“Run the Headpond restricted routing demo once.”** Compare the model and receipt. Use the dashboard to check evidence and record an outcome. Only a person using the dashboard can make those decisions through this integration.
+6. In **Adaptive routing**, choose **Example history**, **Enable auto once**, then **Run paired check**. Ask for status again. After a passing check, the 956-character public packet fits the 1,200-character local rule. Run the public example once more. Review the evidence and reject that local result to see the previous rule return.
+
+To verify the same requests without an agent, run these from the checkout on the helper host. Each demo command submits one new fictional request.
+
+```sh
+export HEADPOND_PORT=8097
+python3 skills/headpond/scripts/headpond_call.py --routing-status
+python3 skills/headpond/scripts/headpond_call.py --routing-demo public
+python3 skills/headpond/scripts/headpond_call.py --routing-demo restricted
+unset HEADPOND_PORT
+```
+
+Switch the helper back to the standard port before using your own workflows. The skill cannot approve spending, change the cutoff, verify evidence or record acceptance. The OpenShell setup in the [walkthrough](https://youtu.be/Timrlv62ZWM) was an [independent sandbox test](routing-evidence.md). The skill itself provides no isolation from other tools on the host.
 
 ## Preview a request in chat
 
@@ -170,13 +193,13 @@ The check reads the working skill folder. It requires zero findings, a zero risk
 4. Replace the sample version and notes below. Rehearse first. The dry run checks the target and file fingerprint without uploading. A stale installation pin is reported in rehearsal and blocks publication.
 
 ```sh
-python3 tools/clawhub_release.py dry-run 1.1.4
+python3 tools/clawhub_release.py dry-run 1.2.1
 ```
 
 5. When the release is approved, publish once.
 
 ```sh
-python3 tools/clawhub_release.py publish 1.1.4 --changelog "Describe the changes in this release"
+python3 tools/clawhub_release.py publish 1.2.1 --changelog "Describe the changes in this release"
 ```
 
 The command exports committed skill files into a fresh directory, rescans them, verifies both GitHub jobs and checks the original listing, owner, download count and CLI fingerprint. It uploads those same files with GitHub provenance. It never creates a replacement listing or migrates ownership.
@@ -184,8 +207,8 @@ The command exports committed skill files into a fresh directory, rescans them, 
 [Hosted ClawScan](https://docs.openclaw.ai/clawhub/cli#scan---slug-slug) runs after submission. The command waits up to 15 minutes and checks the public version, file hashes, icon, download count and final verdict. Even a clean status fails verification if ClawHub reports warnings. A failed verification cannot undo an upload. If interrupted, check the existing attempt before taking further action.
 
 ```sh
-clawhub skill publication @brianmcguire/headpond --version 1.1.4 --json
-python3 tools/clawhub_release.py verify 1.1.4
+clawhub skill publication @brianmcguire/headpond --version 1.2.1 --json
+python3 tools/clawhub_release.py verify 1.2.1
 ```
 
 Run `verify` from the released commit once the version is publicly tagged latest. It compares the public package with that commit without uploading. If a warning appears, inspect the audit and fix the cause in a new patch on the same listing.

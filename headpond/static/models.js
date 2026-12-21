@@ -398,6 +398,25 @@ $("unlock").onsubmit = event => {
 };
 window.addEventListener("beforeunload", e => { if (dirty) { e.preventDefault(); e.returnValue = true; } });
 run(async () => {
+  if ((await request("/api/features")).adaptive) {
+    const {deployments} = await request("/api/designer");
+    $("revision").textContent = "Simulated models";
+    $("subtitle").textContent = "Compare simulated input and output prices per million tokens.";
+    const rate = amount => amount == null ? "Unknown" : currency.format(amount);
+    for (const [id, model] of Object.entries(deployments)) {
+      const row = document.createElement("div");
+      const label = document.createElement("strong");
+      label.textContent = id;
+      const detail = document.createElement("small");
+      detail.textContent = model.model + " · " + model.boundary;
+      const rates = document.createElement("p");
+      rates.textContent = rate(model.input_usd_per_million) + " input · " + rate(model.output_usd_per_million) + " output";
+      row.append(label, detail, rates);
+      $("simulators").append(row);
+    }
+    $("simulated").hidden = false;
+    return;
+  }
   const {mode} = await request("/api/model-access");
   if (mode === "disabled") message("Editing is disabled by the gateway operator.", true);
   else $(mode).hidden = false;

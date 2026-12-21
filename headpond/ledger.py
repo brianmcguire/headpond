@@ -1,5 +1,6 @@
 """SQLite attempt and outcome storage. Request and response bodies stay in memory."""
 
+import json
 import sqlite3
 from contextlib import contextmanager
 from datetime import UTC, datetime
@@ -41,6 +42,10 @@ CREATE TABLE IF NOT EXISTS routing_context (
     strategy TEXT NOT NULL,
     pair_id TEXT,
     expected TEXT
+);
+CREATE TABLE IF NOT EXISTS vendor_reviews (
+    run_id TEXT PRIMARY KEY REFERENCES runs(id),
+    review_json TEXT NOT NULL
 );
 CREATE UNIQUE INDEX IF NOT EXISTS pair_arm ON routing_context(pair_id, strategy);
 CREATE INDEX IF NOT EXISTS runs_workflow_created ON runs (workflow, created_at DESC);
@@ -89,6 +94,7 @@ class Ledger:
 
     def attempt(self, run_id, number, deployment, reason):
         with self.connection() as db:
+            db.execute("UPDATE runs SET status='running' WHERE id=? AND status='awaiting_approval'", (run_id,))
             db.execute(
                 """INSERT INTO attempts
                 (run_id, number, deployment, model, boundary, reason, status, input_rate, output_rate)
@@ -113,8 +119,12 @@ class Ledger:
                  completion.provider_model if completion else None, run_id, number),
             )
 
-    def finish(self, run_id, status):
+    def finish(self, run_id, status, *, review=None):
         with self.connection() as db:
+            if review is not None:
+                # Publish the validated state and its evidence together. Neither
+                # the packet nor the provider's raw response goes into SQLite.
+                db.execute("INSERT INTO vendor_reviews VALUES (?, ?)", (run_id, json.dumps(review)))
             db.execute("UPDATE runs SET status=? WHERE id=?", (status, run_id))
 
     def receipt(self, run_id):
@@ -137,22 +147,33 @@ class Ledger:
 
         # A known subtotal is not a total. A missing price need not hide token counts.
         receipt = dict(run, attempts=attempts)
-        complete = attempts and run["status"] not in ("running", "interrupted")
+        complete = attempts and run["status"] not in ("running", "interrupted", "awaiting_approval")
         for field in ("input_tokens", "output_tokens", "cost_nano"):
             values = [attempt[field] for attempt in attempts]
             receipt[field] = sum(values) if complete and None not in values else None
         return receipt
 
-    def outcome(self, run_id, outcome):
+    def outcome(self, run_id, outcome, *, evidence_checked=False):
         with self.connection() as db:
-            updated = db.execute(
-                """UPDATE runs SET outcome=? WHERE id=? AND status='validated'
-                AND (outcome IS NULL OR outcome=?)""", (outcome, run_id, outcome),
-            )
-            if updated.rowcount:
-                return "saved"
-            existing = db.execute("SELECT 1 FROM runs WHERE id=?", (run_id,)).fetchone()
-            return "conflict" if existing else "missing"
+            db.execute("BEGIN IMMEDIATE")
+            run = db.execute("""SELECT r.status, r.outcome, v.review_json FROM runs r
+                               LEFT JOIN vendor_reviews v ON v.run_id=r.id WHERE r.id=?""", (run_id,)).fetchone()
+            if run is None:
+                return "missing"
+            if run["status"] != "validated" or outcome not in ("accepted", "rejected"):
+                return "conflict"
+            if run["outcome"] is not None:
+                return "saved" if run["outcome"] == outcome else "conflict"
+            # A validated evidence run always receives its review in the same
+            # transaction. A pre-existing custom workflow can share its name.
+            if outcome == "accepted" and run["review_json"] is not None:
+                review = json.loads(run["review_json"])
+                if review.get("evidence_status") != "ready_for_human_review":
+                    return "evidence_missing"
+                if evidence_checked is not True:
+                    return "evidence_unchecked"
+            db.execute("UPDATE runs SET outcome=? WHERE id=?", (outcome, run_id))
+            return "saved"
 
     def dashboard(self, workflow=None, mode=None):
         where = "WHERE (r.workflow=? OR ? IS NULL) AND (r.mode=? OR ? IS NULL)"

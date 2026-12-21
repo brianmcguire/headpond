@@ -22,11 +22,23 @@
     <section class="intro" aria-labelledby="title">
       <div>
         <h1 id="title">Routing dashboard</h1>
-        <p>See where requests go and what every attempt costs.</p>
+        <p>Trace each model call and see the cost of work your team accepts.</p>
       </div>
       <div class="actions"><a class="secondary link-button" href="/designer?new">+ New workflow</a>
       <button id="samples" class="primary" type="button" disabled>Run demo requests</button></div>
     </section>
+    <aside class="routing-entry" aria-label="Automatic adaptive routing">
+      <div>
+        <strong>Automatic adaptive routing</strong>
+        <p id="lab-copy">Compare local and cloud costs, test a policy change and see when it rolls back.</p>
+      </div>
+      <a class="link-button" id="lab-setup" href="https://github.com/brianmcguire/headpond/blob/main/docs/adaptive-routing.md">Set up the routing lab ↗</a>
+      <nav class="actions" id="lab-tools" aria-label="Routing lab" hidden>
+        <a class="link-button" href="/adaptive">Adaptive routing</a>
+        <a class="link-button" href="/spend" id="approvals">Spending approvals</a>
+        <a class="link-button" href="/private-intake">Vendor intake</a>
+      </nav>
+    </aside>
     <p class="notice" id="notice" role="status"></p>
 
     <section class="panel playground" aria-labelledby="try-title">
@@ -34,7 +46,8 @@
         <h2 id="try-title">Try a workflow</h2>
         <p>Preview the route and cost before sending a request. A preview makes no model calls.</p>
         <p id="server-limit" hidden></p>
-        <p class="quick-links"><a href="/models">Connect a model</a> · <a href="#planner" id="plan-link">Plan a budget</a></p>
+        <p class="quick-links"><a href="/models" id="model-link">Connect a model</a> · <a href="#planner" id="plan-link">Plan a budget</a></p>
+        <button id="guide" class="secondary" type="button" hidden>Start invoice demo</button>
       </div>
       <form id="request-form">
         <label for="workflow">Workflow</label>
@@ -55,7 +68,7 @@
       <details id="connect">
         <summary>Use this workflow in an app or OpenClaw</summary>
         <h3>OpenClaw chat</h3>
-        <p>With the Headpond skill installed, use this prompt with your own approved text.</p>
+        <p id="chat-help">With the Headpond skill installed, use this prompt with your own approved text.</p>
         <pre id="chat-example"></pre>
         <h3>Application</h3>
         <p>Send this body from your backend to <code>POST /v1/chat/completions</code> on this gateway.</p>
@@ -99,6 +112,7 @@
           <button class="secondary" id="refresh" type="button">Refresh</button>
         </div>
       </div>
+      <p id="guide-tip" class="notice" role="status" hidden>Review both attempts on the expanded invoice and choose an outcome below. The total includes all invoices in this view. Then <a href="/private-intake">compare two vendor packets →</a></p>
       <dl class="metrics" id="metrics"></dl>
       <div class="lower">
         <section class="panel mix-box" aria-labelledby="mix-title">

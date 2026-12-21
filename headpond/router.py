@@ -1,8 +1,9 @@
 """Select an approved deployment, validate its output and record all attempts."""
 
+import json
 from time import monotonic, time
 
-from . import providers
+from . import providers, vendor
 from .intake import AUTO
 from .ledger import new_id
 
@@ -76,10 +77,21 @@ def plan_routes(workflow, automatic, length):
     return candidates
 
 
-def route(policy, ledger, body, *, pair=None, expected=None):
+def route(policy, ledger, body, *, pair=None, expected=None, resume=None):
     workflow, messages, length, requested = validate_request(policy, body)
     automatic = workflow is None
-    if automatic:
+    spending = getattr(ledger, "spending", None)
+    if resume is not None:
+        # Only the in-process spending gate can resume a pending explicit request.
+        # Never rerun intake, the original primary, or a previously approved call.
+        run_id = resume["run_id"]
+        pending = ledger.receipt(run_id)
+        if (automatic or spending is None or resume.get("state") != "approved_once"
+                or pending is None or pending["status"] != "awaiting_approval"
+                or pending["revision"] != policy.revision or pending["workflow"] != workflow.id
+                or resume["attempt"] != len(pending["attempts"]) + 1):
+            raise RequestError("not_pending", "The original request is no longer pending.", 409)
+    elif automatic:
         run_id = ledger.begin_run(AUTO, "unclassified", policy.intake.mode, policy.revision, "automatic", pair, expected)
         workflow = policy.workflows[classify(policy.intake, ledger, run_id, messages)]
         ledger.assign(run_id, workflow)
@@ -89,6 +101,13 @@ def route(policy, ledger, body, *, pair=None, expected=None):
     if requested is not None and requested > workflow.max_output_tokens:
         ledger.finish(run_id, "policy_denied")
         raise RequestError("invalid_token_limit", "The requested output limit exceeds the inferred workflow cap.", 400, run_id)
+    evidence = None
+    if workflow.validator == "vendor_intake":
+        try:
+            evidence = vendor.parse_packet(messages)
+        except ValueError as error:
+            ledger.finish(run_id, "input_rejected")
+            raise RequestError("invalid_packet", str(error), 400, run_id) from error
     max_tokens = requested or workflow.max_output_tokens
     candidates = plan_routes(workflow, automatic, length)
     if not candidates:
@@ -96,6 +115,10 @@ def route(policy, ledger, body, *, pair=None, expected=None):
         raise RequestError("policy_denied", "No eligible private deployment.", 403, run_id)
 
     for number, (deployment, reason) in enumerate(candidates, start=1):
+        if resume is not None and number < resume["attempt"]:
+            continue
+        if spending is not None:
+            spending.before(policy, run_id, body, messages, number, deployment, max_tokens, reason, resume)
         ledger.attempt(run_id, number, deployment, reason)
         started = monotonic()
         try:
@@ -105,15 +128,23 @@ def route(policy, ledger, body, *, pair=None, expected=None):
             ledger.finish(run_id, "provider_error")
             raise RequestError(str(error), "The configured deployment could not complete the request.", 502, run_id) from error
 
-        valid = providers.validates(workflow.validator, completion)
+        valid = (vendor.candidate_valid(completion, evidence) if evidence is not None
+                 else providers.validates(workflow.validator, completion))
         ledger.settle(run_id, number, "validated" if valid else "validation_failed",
                       round((monotonic() - started) * 1000), deployment, completion)
         if valid:
-            ledger.finish(run_id, "validated")
+            content = completion.content
+            review = None
+            if evidence is not None:
+                from .vendor_routing import evidence_review
+                review = evidence_review(policy, workflow, messages, evidence, automatic, max_tokens,
+                                         deployment, reason)
+                content = json.dumps(review)
+            ledger.finish(run_id, "validated", review=review)
             answer = {
                 "id": "chatcmpl-" + run_id, "object": "chat.completion", "created": int(time()),
                 "model": completion.provider_model or deployment.model,
-                "choices": [{"index": 0, "message": {"role": "assistant", "content": completion.content},
+                "choices": [{"index": 0, "message": {"role": "assistant", "content": content},
                              "finish_reason": completion.finish_reason}],
                 "headpond_receipt": ledger.receipt(run_id),
             }

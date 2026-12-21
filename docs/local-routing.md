@@ -1,5 +1,7 @@
 # Local workflow intake
 
+Automatic intake answers “Which workflow is this?” The [adaptive routing simulator](adaptive-routing.md) asks a different question. Can the local model handle more public requests at an acceptable quality and cost? Automatic intake stays private even when the simulator’s public rule changes.
+
 [Routing diagram](../README.md#how-routing-works) · [Interactive diagrams](diagrams/README.md) · [Configure intake rules visually](designer.md#build-a-project-brief) · [Request automatic routing in OpenClaw](openclaw.md#use-the-skill-in-chat)
 
 Run the [Docker quickstart](../README.md#docker-quickstart) for an entirely local, credential-free example. The default demo uses a small statistical text classifier and synthetic execution deployments. You can substitute a customer-operated chat model for classification independently of the execution models.

@@ -1,0 +1,16 @@
+name: headpond-adaptive
+services:
+  adaptive:
+    build: .
+    init: true
+    command: ["python", "-m", "headpond", "--adaptive"]
+    environment:
+      - HEADPOND_PORT=8080
+      - HEADPOND_ADAPTIVE_DB=/data/adaptive.sqlite3
+      - HEADPOND_MAX_ESTIMATE_USD
+    ports:
+      - "127.0.0.1:${HEADPOND_ADAPTIVE_PORT:-8097}:8080"
+    volumes:
+      - adaptive-data:/data
+volumes:
+  adaptive-data:

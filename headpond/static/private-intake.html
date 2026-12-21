@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Headpond · Vendor intake</title>
+  <link rel="icon" href="/headpond.png">
+  <link rel="stylesheet" href="/dashboard.css">
+  <link rel="stylesheet" href="/routing.css">
+  <script src="/routing.js" defer></script>
+  <script src="/private-intake.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <a class="brand" href="/"><img class="mark" alt="" src="/headpond.png" width="42" height="42">Headpond</a>
+      <nav aria-label="Routing lab">
+        <a href="/">Dashboard</a>
+        <a href="/adaptive">Adaptive routing</a>
+        <a href="/spend">Spending approvals</a>
+        <a href="/private-intake" aria-current="page">Vendor intake</a>
+      </nav>
+      <span class="label top-status">Simulated models</span>
+    </div>
+  </header>
+  <main class="wrap">
+    <div id="notice" class="notice" role="status" hidden></div>
+    <div id="content" hidden>
+      <div class="intro">
+        <div>
+          <h1>Vendor intake</h1>
+          <p>Compare two restricted packets. One line of evidence changes what a reviewer can accept.</p>
+        </div>
+        <div class="actions">
+          <button class="primary" id="ready">Run with signoff</button>
+          <button class="secondary" id="needs-evidence">Run without signoff</button>
+        </div>
+      </div>
+      <p id="message" role="status"></p>
+      <details class="panel">
+        <summary>See the one-line difference</summary>
+        <pre id="difference"></pre>
+        <p>Both examples stay on private routes. Missing Operations signoff calls for more evidence, even if the model returns a valid extraction.</p>
+      </details>
+      <details class="panel" id="routing-lab">
+        <summary>Configure and compare routes</summary>
+        <p>Choose a data boundary and a fictional packet. Only the approved public workflow can use a hosted model. All prices and calls here are simulated.</p>
+        <div class="fields">
+          <label>Workflow
+            <select id="route-workflow">
+              <option value="vendor.intake">Restricted · private only</option>
+              <option value="vendor.intake.public">Public · cloud allowed</option>
+            </select>
+          </label>
+          <label>Packet
+            <select id="route-fixture">
+              <option value="ready">Short with signoff</option>
+              <option value="needs-evidence">Short without signoff</option>
+              <option value="complex">Long with appendix</option>
+            </select>
+          </label>
+          <label>Routing strategy
+            <select id="route-strategy">
+              <option value="local-first">Local first</option>
+              <option value="economy">Economy</option>
+              <option value="standard">Standard private only</option>
+            </select>
+          </label>
+          <label>Threshold (characters)<input id="route-threshold" type="number" min="1" max="32000" value="400" required></label>
+        </div>
+        <p class="caption" id="strategy-help"></p>
+        <p class="caption">Preview uses the saved policy without calling a model. Applying a rule creates a new revision and expires pending quotes.</p>
+        <div class="actions">
+          <button class="secondary" id="route-preview">Preview routing</button>
+          <button class="secondary" id="route-save">Apply demo rules</button>
+          <button class="primary" id="route-run">Run selected scenario</button>
+        </div>
+        <p id="route-message" role="status"></p>
+        <section id="route-plan" aria-live="polite"></section>
+      </details>
+      <div class="section-top">
+        <div>
+          <h2>Evidence review</h2>
+          <p>Inspect the cited sources before accepting an outcome. Each decision is final.</p>
+        </div>
+        <button class="secondary" id="refresh">Refresh traces</button>
+      </div>
+      <section id="runs" aria-label="Vendor runs"></section>
+      <p class="caption">Reviews apply only to the fictional workflow. Headpond tracks gateway inference and excludes agent orchestration and infrastructure costs.</p>
+    </div>
+    <footer>
+      <strong>Recorded experiments</strong>
+      <a href="https://github.com/brianmcguire/headpond-for-openclaw/tree/v0.1.0-rc.19/live-routing">Spark and Astra comparison ↗</a>
+      <a href="https://github.com/brianmcguire/headpond-for-openclaw/tree/v0.1.0-rc.19/security">OpenShell security tests ↗</a>
+      <p>These records come from a separate deployment. This lab uses fictional packets and simulated prices.</p>
+    </footer>
+  </main>
+</body>
+</html>

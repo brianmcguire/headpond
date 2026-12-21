@@ -1,0 +1,19 @@
+HeadPond Private Intake — challenge overlay
+Based on HeadPond by Brian McGuire, https://github.com/brianmcguire/headpond
+Upstream pin: 6d60790f1a1a8599e007f658f95b917c8d7db901
+Original HeadPond code, logo and media retain upstream credit and Apache-2.0 licensing.
+Challenge changes and new files: vendor intake evidence/review workflow, fixtures, helper, UI, tests and submission materials, 2026-12-17. See PROVENANCE.md.
+
+HeadPond for OpenClaw — independent Round 2 distribution, December 2026
+Includes the spending guard, budget planner, judging launcher, OpenShell
+experiments, walkthroughs, evidence, documentation and release tooling.
+See credits/README.md, credits/PROVIDERS.md, credits/OpenClaw-LICENSE.txt,
+security/NVIDIA-LICENSE and security/process/NVIDIA-LICENSE.
+
+Headpond v1.2.0 integrates the simulated routing controller, spending review,
+vendor evidence checks and examples from HeadPond for OpenClaw v0.1.0-rc.19.
+The components have been adapted to the core gateway, dashboard and skill.
+The original notices and referenced files above belong to the source release:
+https://github.com/brianmcguire/headpond-for-openclaw/tree/v0.1.0-rc.19
+The OpenShell runtime, external provider services, recording and sandbox
+experiments are not distributed in this integration.

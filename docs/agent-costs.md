@@ -2,12 +2,14 @@
 
 An agent can ask two different questions. **What could this request cost?** Preview the route before calling a model. **What did the run consume?** Look up the receipt after execution, including classification and retries. A separate review determines whether the result counts as accepted.
 
+[Try the automatic routing simulator](adaptive-routing.md) to practice a one-time spending decision. A hard estimate limit still stops dispatch. A simulated per-attempt approval is a separate check, and neither decision records acceptance.
+
 ## Upgrade an existing installation
 
-Use the [v1.1.0 gateway](https://github.com/brianmcguire/headpond/releases/tag/v1.1.0) with the [1.1.3 OpenClaw skill](https://clawhub.ai/brianmcguire/skills/headpond). If the v1.1.0 gateway is already running, skip to step 4 for the [tool scope update](openclaw.md#tool-scope). For a first installation, start with [the demo](#try-it-without-credentials).
+Use the [v1.2.0 gateway](https://github.com/brianmcguire/headpond/releases/tag/v1.2.0) with the [1.2.0 OpenClaw skill](https://clawhub.ai/brianmcguire/skills/headpond). If the v1.2.0 gateway is already running, skip to step 4 for the [tool scope update](openclaw.md#tool-scope). For a first installation, start with [the demo](#try-it-without-credentials).
 
 1. **Keep the existing data.** Note your startup settings, policy path, database location and port. Back up your policy, data directory or named volume, and any provider key material before upgrading. Keep local changes separate from the release files.
-2. **Update the gateway first.** In a clean checkout tracking `main`, run `git pull --ff-only`. If you have local edits or the branches have diverged, stop and reconcile those changes before continuing. For a version-pinned deployment, use the [v1.1.0 source](https://github.com/brianmcguire/headpond/tree/v1.1.0) with the same settings and storage.
+2. **Update the gateway first.** In a clean checkout tracking `main`, run `git pull --ff-only`. If you have local edits or the branches have diverged, stop and reconcile those changes before continuing. For a version-pinned deployment, use the [v1.2.0 source](https://github.com/brianmcguire/headpond/tree/v1.2.0) with the same settings and storage.
    - **Compose** — From the original project directory, use the same project name, environment and configuration files. Run `docker compose up --build --wait`. Keep the existing `headpond-data` volume. Avoid `down --volumes`, which deletes it.
    - **Python** — Stop the previous process, then rerun your original startup command with the same `HEADPOND_CONFIG`, `HEADPOND_DB`, port and operator settings. If you used the defaults, run `python3 -m headpond`.
 3. **Verify the gateway.** Check [health](http://127.0.0.1:8080/healthz) on your configured port. Refresh the [dashboard](http://127.0.0.1:8080), confirm your workflows and previous runs are present, and use **Preview route** on a sample before sending any new work.

@@ -8,6 +8,8 @@ import urllib.request
 from dataclasses import dataclass
 from decimal import Decimal, ROUND_HALF_UP
 
+from . import vendor
+
 MAX_REPLY_BYTES = 1_048_576
 
 
@@ -68,7 +70,9 @@ def token_estimate(value):
 
 def demo_complete(deployment, workflow, messages, max_tokens):
     user_text = next(message["content"] for message in reversed(messages) if message["role"] == "user")
-    if workflow.validator == "invoice":
+    if workflow.validator == "vendor_intake":
+        content = json.dumps(vendor.parse_packet(messages))
+    elif workflow.validator == "invoice":
         content = (
             '{"invoice_id":"INV-2045"}'
             if deployment.id == workflow.routes[0].id and len(workflow.routes) > 1
@@ -138,14 +142,24 @@ def openai_complete(deployment, messages, max_tokens):
     )
 
 
+def inference_messages(deployment, workflow, messages):
+    """Include the same extraction instructions in live previews and dispatches."""
+    if deployment.adapter != "demo" and workflow.validator == "vendor_intake":
+        return [{"role": "system", "content": vendor.INSTRUCTIONS}, *messages]
+    return messages
+
+
 def complete(deployment, workflow, messages, max_tokens):
     if deployment.adapter == "demo":
         return demo_complete(deployment, workflow, messages, max_tokens)
-    return openai_complete(deployment, messages, max_tokens)
+    return openai_complete(deployment, inference_messages(deployment, workflow, messages), max_tokens)
 
 
 def validates(validator, completion):
     if completion.finish_reason != "stop" or not completion.content or not completion.content.strip():
+        return False
+    if validator == "vendor_intake":
+        # A vendor response needs the original evidence and must go through candidate_valid.
         return False
     if validator == "nonempty":
         return True

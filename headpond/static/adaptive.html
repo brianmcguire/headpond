@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Headpond · Automatic adaptive routing</title>
+  <link rel="icon" href="/headpond.png">
+  <link rel="stylesheet" href="/dashboard.css">
+  <link rel="stylesheet" href="/routing.css">
+  <script src="/routing.js" defer></script>
+  <script src="/adaptive.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <a class="brand" href="/"><img class="mark" alt="" src="/headpond.png" width="42" height="42">Headpond</a>
+      <nav aria-label="Routing lab">
+        <a href="/">Dashboard</a>
+        <a href="/adaptive" aria-current="page">Adaptive routing</a>
+        <a href="/spend">Spending approvals</a>
+        <a href="/private-intake">Vendor intake</a>
+      </nav>
+      <span class="label top-status">Simulated models</span>
+    </div>
+  </header>
+  <main class="wrap">
+    <div id="notice" class="notice" role="status" hidden></div>
+    <div id="content" hidden>
+      <section class="intro">
+        <div>
+          <h1>Automatic adaptive routing</h1>
+          <p>Use accepted work to test a new local threshold for public vendor intake.</p>
+        </div>
+        <div id="switch" role="group" aria-label="Review history">
+          <button data-action="ledger">Lab reviews</button>
+          <button data-action="example">Example history</button>
+        </div>
+      </section>
+      <section class="policy" aria-live="polite">
+        <div>
+          <span id="mode" class="kicker"></span>
+          <h2 id="decision"></h2>
+          <p id="why"></p>
+        </div>
+        <div class="route">
+          <span>956-character public packet</span>
+          <strong id="preview"></strong>
+          <span id="threshold"></span>
+        </div>
+      </section>
+      <p id="source"></p>
+      <div class="flow">
+        <section class="panel">
+          <span class="kicker">01 · Compare outcomes</span>
+          <h2>Cost per accepted result</h2>
+          <div id="scores"></div>
+          <p class="caption">Each route needs 10 or more reviewed runs. Local must reach at least 90% acceptance and cost at least 10% less per accepted result.</p>
+        </section>
+        <section class="panel">
+          <span class="kicker">02 · Check the evidence</span>
+          <h2>Same packets, both routes</h2>
+          <div id="trial"></div>
+          <div class="actions">
+            <button data-action="evaluate" class="primary">Run paired check</button>
+            <button data-action="fault" class="secondary">Test a bad citation</button>
+          </div>
+        </section>
+        <section class="panel">
+          <span class="kicker">03 · Adjust the rule</span>
+          <h2 id="state"></h2>
+          <p id="instruction"></p>
+          <div class="actions">
+            <button data-action="watch" class="secondary">Auto once on new reviews</button>
+            <button data-action="arm" class="primary">Enable auto once</button>
+            <button data-action="manual" class="secondary">Disarm</button>
+            <button data-action="apply" class="primary">Apply manually</button>
+            <button data-action="dismiss" class="secondary">Dismiss</button>
+            <button data-action="probe" class="primary">Run public packet</button>
+            <button data-action="restore" class="secondary">Restore 400</button>
+          </div>
+        </section>
+      </div>
+      <p id="receipt" role="status"></p>
+      <section class="panel">
+        <div class="section-top"><h2>Decision history</h2><button class="secondary" id="refresh">Refresh</button></div>
+        <div id="events"></div>
+      </section>
+      <details class="panel">
+        <summary>Which reviews count and when does the rule revert?</summary>
+        <p>Only the approved public example can qualify. Restricted packets stay private. Cloud calls above the <a href="/spend">spending limit</a> still require approval. Changing the policy cancels pending quotes.</p>
+        <p>To collect lab reviews, use the <a href="/private-intake#routing-lab">vendor routing controls</a>. Run the long public packet with the local-first policy at 400 and 1,200 characters. Review each result and restore the threshold to 400. The comparison counts the cost of retries against the first route. Failed attempts count against that route too.</p>
+        <p>To try the controls immediately, choose <strong>Example history</strong>. It assumes 19 accepted results out of 20 on each route. Its illustrative prices and review decisions do not measure production savings.</p>
+        <p>Each opt-in authorizes one threshold change after a passing comparison. A failed, unpriced or rejected local attempt under the new policy restores 400. With lab reviews, a drop below the cost or acceptance requirement also restores the original rule.</p>
+        <p id="ids" class="caption"></p>
+      </details>
+    </div>
+    <footer>
+      <strong>Recorded experiments</strong>
+      <a href="https://github.com/brianmcguire/headpond-for-openclaw/tree/v0.1.0-rc.19/live-routing">Spark and Astra comparison ↗</a>
+      <a href="https://github.com/brianmcguire/headpond-for-openclaw/tree/v0.1.0-rc.19/security">OpenShell security tests ↗</a>
+      <p>These records come from a separate deployment. This lab uses fictional packets and simulated prices.</p>
+    </footer>
+  </main>
+</body>
+</html>

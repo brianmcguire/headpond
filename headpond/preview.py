@@ -3,7 +3,7 @@
 from decimal import Decimal
 import re
 
-from .providers import Usage
+from .providers import Usage, inference_messages
 from .router import RequestError, plan_routes, validate_request
 
 
@@ -28,6 +28,7 @@ def preview(policy, body):
 
     # Tokenizers and chat templates vary. Budget for the output cap on every
     # possible attempt, including a retry that only happens if validation fails.
+    messages = inference_messages(candidates[0][0], workflow, messages)
     try:
         byte_count = sum(len(message["content"].encode("utf-8")) for message in messages)
     except UnicodeEncodeError:

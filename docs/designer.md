@@ -1,5 +1,7 @@
 # Design a workflow in the dashboard
 
+Use the designer to set rules for your own workflow. The [automatic adaptive routing walkthrough](adaptive-routing.md) demonstrates a reversible change to one public example in an isolated simulator. New workflows keep the rules you publish.
+
 Use the designer to create a workflow, edit an existing one or duplicate it under a new ID. Your app and OpenClaw can use a published ID immediately. You can change the route later without changing the callers.
 
 ## Start the gateway

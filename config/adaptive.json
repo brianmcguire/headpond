@@ -1,0 +1,155 @@
+{
+  "revision": "adaptive-demo-v1",
+  "deployments": {
+    "private-economy": {
+      "adapter": "demo",
+      "boundary": "private",
+      "model": "demo-economy",
+      "input_usd_per_million": "0.80",
+      "output_usd_per_million": "2.40"
+    },
+    "private-standard": {
+      "adapter": "demo",
+      "boundary": "private",
+      "model": "demo-standard",
+      "input_usd_per_million": "3.00",
+      "output_usd_per_million": "12.00"
+    },
+    "hosted-standard": {
+      "adapter": "demo",
+      "boundary": "hosted",
+      "model": "demo-hosted",
+      "input_usd_per_million": "2.00",
+      "output_usd_per_million": "8.00"
+    },
+    "private-simulated": {
+      "adapter": "demo",
+      "boundary": "private",
+      "model": "simulated-private-economy",
+      "input_usd_per_million": "0.80",
+      "output_usd_per_million": "2.40"
+    },
+    "private-standard-simulated": {
+      "adapter": "demo",
+      "boundary": "private",
+      "model": "simulated-private-standard",
+      "input_usd_per_million": "3.00",
+      "output_usd_per_million": "12.00"
+    },
+    "hosted-economy-simulated": {
+      "adapter": "demo",
+      "boundary": "hosted",
+      "model": "simulated-hosted-economy",
+      "input_usd_per_million": "0.20",
+      "output_usd_per_million": "0.80"
+    },
+    "public-local-simulated": {
+      "adapter": "demo",
+      "boundary": "private",
+      "model": "simulated-private-economy-public",
+      "input_usd_per_million": "0.10",
+      "output_usd_per_million": "0.40"
+    }
+  },
+  "intake": {
+    "examples": {
+      "summarize": [
+        "Summarize this memo in a short paragraph",
+        "Write a brief summary of the meeting notes",
+        "Give me the highlights of this report"
+      ],
+      "ticket.triage": [
+        "Triage this support ticket and assign a priority",
+        "The login page is down, classify the incident",
+        "Categorize this outage for the help desk"
+      ],
+      "invoice.extract": [
+        "Extract the invoice number, subtotal, tax and total",
+        "Read the amount due from this vendor invoice",
+        "Identify invoice fields and reconcile the tax"
+      ]
+    },
+    "comparison_cases": {
+      "summarize": "Summarize the following memo for the operations team. The inventory count is complete. Three stores reported low stock. The warehouse scheduled a Friday shipment, and supervisors will confirm delivery on Monday.",
+      "ticket.triage": "Triage the support ticket: the checkout page is down for every store.",
+      "invoice.extract": "Extract the invoice fields from INV-2045. Subtotal USD 100.00, tax USD 8.00, total USD 108.00."
+    }
+  },
+  "workflows": {
+    "summarize": {
+      "label": "Summarize",
+      "data_class": "general",
+      "allowed_boundaries": [
+        "private",
+        "hosted"
+      ],
+      "routes": [
+        "private-economy",
+        "hosted-standard"
+      ],
+      "complexity_characters": 180,
+      "max_output_tokens": 256,
+      "validator": "nonempty",
+      "sample": "The operations team completed the inventory count. Three locations reported low stock, and replenishment is scheduled for Friday."
+    },
+    "ticket.triage": {
+      "label": "Ticket triage",
+      "data_class": "restricted",
+      "allowed_boundaries": [
+        "private"
+      ],
+      "routes": [
+        "private-economy",
+        "private-standard"
+      ],
+      "max_output_tokens": 128,
+      "validator": "ticket",
+      "sample": "The login page is unavailable for all users after a planned maintenance window."
+    },
+    "invoice.extract": {
+      "label": "Invoice extraction",
+      "data_class": "restricted",
+      "allowed_boundaries": [
+        "private"
+      ],
+      "routes": [
+        "private-economy",
+        "private-standard"
+      ],
+      "max_output_tokens": 192,
+      "validator": "invoice",
+      "sample": "Invoice INV-2045. Subtotal USD 100.00; tax USD 8.00; total USD 108.00."
+    },
+    "vendor.intake": {
+      "label": "Vendor private intake",
+      "data_class": "restricted",
+      "allowed_boundaries": [
+        "private"
+      ],
+      "routes": [
+        "private-simulated",
+        "private-standard-simulated"
+      ],
+      "max_output_tokens": 512,
+      "validator": "vendor_intake",
+      "sample": "Vendor: FROST-001 (fictional)\nSource: VEN-001 | Frostlight Supplies offers inventory labels; synthetic vendor packet.\n",
+      "complexity_characters": 400
+    },
+    "vendor.intake.public": {
+      "label": "Vendor intake — approved public fixture",
+      "data_class": "general",
+      "allowed_boundaries": [
+        "private",
+        "hosted"
+      ],
+      "routes": [
+        "public-local-simulated",
+        "hosted-economy-simulated"
+      ],
+      "max_output_tokens": 512,
+      "validator": "vendor_intake",
+      "sample": "Vendor: FROST-001 (fictional)\nSource: VEN-001 | Frostlight Supplies offers inventory labels; synthetic vendor packet.\n",
+      "complexity_characters": 400
+    }
+  }
+}

@@ -6,6 +6,7 @@ COPY requirements.txt ./
 RUN python -m pip install --no-cache-dir -r requirements.txt
 COPY headpond/ headpond/
 COPY config/demo.json config/demo.json
+COPY config/adaptive.json config/adaptive.json
 
 ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \

@@ -1,5 +1,7 @@
 # Configure a business workflow and send the first request
 
+For a business application, keep the workflow ID stable while you change its model rules. To see an opt-in rule change based on cost and human review, use the [separate adaptive routing simulator](adaptive-routing.md). It cannot change the policies you build here.
+
 **Prefer a visual setup?** [Create, preview and publish in the dashboard](designer.md) without editing a file. Start there for a new business workflow. The instructions below are the alternative for operators who manage a base policy in source control.
 
 **File-based setup.** The default is [config/demo.json](../config/demo.json). This guide creates `config/team.local.json` and selects it with `HEADPOND_CONFIG`. The dashboard lets you test the loaded policy and review results. The application or OpenClaw supplies the task and text.

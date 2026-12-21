@@ -109,6 +109,9 @@ class Designer:
             raise ValueError("Use only supported workflow fields.")
         if name in self.restricted and item.get("data_class") != "restricted":
             raise ValueError("The host policy requires restricted handling for this workflow.")
+        if (self.seed["workflows"].get(name, {}).get("validator") == "vendor_intake"
+                and item.get("validator") != "vendor_intake"):
+            raise ValueError("The host policy requires vendor evidence checks for this workflow.")
         if any(key not in self.deployments() for key in item["routes"]):
             raise ValueError("Select a registered deployment.")
         document = deepcopy(self.document)

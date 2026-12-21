@@ -9,6 +9,7 @@ const checks = {
   nonempty: "Require a complete, nonempty response. This check cannot verify factual accuracy.",
   ticket: "Require JSON with category incident, request or other and priority low, medium or high.",
   invoice: "Require a JSON invoice ID, subtotal, tax and total. The subtotal plus tax must equal the total.",
+  vendor_intake: "Source IDs and Operations signoff must match the supplied packet. This check is required for vendor intake.",
 };
 let catalog, selected, step, credential = "", dirty = false, pending = false, previewed = null;
 let customID = false;
@@ -64,7 +65,7 @@ function routes(first = $("primary").value, second = $("secondary").value) {
   const primary = catalog.deployments[$("primary").value];
   options("secondary", [["", "None"], ...choices.filter(([id, d]) =>
     id !== $("primary").value && d.adapter === primary?.adapter).map(format)], second);
-  $("auto").disabled = !allowed.includes("private");
+  $("auto").disabled = $("validator").value === "vendor_intake" || !allowed.includes("private");
   if ($("auto").disabled) $("auto").checked = false;
 }
 
@@ -82,7 +83,8 @@ function summarize() {
   $("threshold-box").hidden = !alt;
   $("task-summary").textContent = $("label").value.trim() || "Name your workflow";
   $("intake-summary").textContent = auto ? "Workflow ID or local match" : "Workflow ID only";
-  $("intake-help").textContent = $("auto").disabled ? "Hosted-only workflows require an explicit ID." :
+  $("intake-help").textContent = $("validator").value === "vendor_intake" ? "Vendor intake requires an explicit workflow ID." :
+    $("auto").disabled ? "Hosted-only workflows require an explicit ID." :
     auto ? "headpond.auto uses " + (classifier || "local example matching") + " and only private routes." :
       "Use the workflow ID in your application or ask OpenClaw for it by name.";
   $("route-summary").textContent = $("primary").value || "Choose a deployment";
@@ -121,7 +123,8 @@ function load(id, clone = false) {
   const item = catalog.workflows[id];
   const intake = catalog.intake;
   $("catalog").value = selected;
-  $("copy").disabled = !selected;
+  const vendor = item?.validator === "vendor_intake";
+  $("copy").disabled = !selected || vendor;
   $("label").value = (item?.label || "") + (clone ? " copy" : "");
   $("alias").readOnly = !!selected;
   $("alias").value = selected;
@@ -141,6 +144,9 @@ function load(id, clone = false) {
   $("margin").value = intake.min_margin ?? 0.06;
   $("threshold").value = item?.complexity_characters ?? "";
   $("cap").value = item?.max_output_tokens ?? 256;
+  $("validator").querySelector('[value="vendor_intake"]')?.remove();
+  if (vendor) $("validator").add(new Option("Vendor evidence and signoff", "vendor_intake"));
+  $("validator").disabled = vendor;
   $("validator").value = item?.validator || "nonempty";
   routes(item?.routes[0] || "", item?.routes[1] || "");
   summarize();

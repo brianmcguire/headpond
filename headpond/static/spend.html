@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Headpond · Spending approvals</title>
+  <link rel="icon" href="/headpond.png">
+  <link rel="stylesheet" href="/dashboard.css">
+  <link rel="stylesheet" href="/routing.css">
+  <script src="/routing.js" defer></script>
+  <script src="/planner.js" defer></script>
+  <script src="/spend.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <a class="brand" href="/"><img class="mark" alt="" src="/headpond.png" width="42" height="42">Headpond</a>
+      <nav aria-label="Routing lab">
+        <a href="/">Dashboard</a>
+        <a href="/adaptive">Adaptive routing</a>
+        <a href="/spend" aria-current="page">Spending approvals</a>
+        <a href="/private-intake">Vendor intake</a>
+      </nav>
+      <span class="label top-status">Simulated models</span>
+    </div>
+  </header>
+  <main class="wrap">
+    <div id="notice" class="notice" role="status" hidden></div>
+    <div id="content" hidden>
+      <div class="intro">
+        <div>
+          <h1>Spending approvals</h1>
+          <p>Review a hosted attempt before it runs. Approving spend leaves the result open for review.</p>
+        </div>
+        <button class="primary" id="ask">Try a public packet</button>
+      </div>
+      <p id="receipt" role="status"></p>
+      <div class="layout">
+        <section class="panel" id="detail" aria-live="polite"></section>
+        <aside class="panel">
+          <span class="kicker">Session settings</span>
+          <h2>Automatic spending limit</h2>
+          <form id="settings">
+            <div class="actions">
+              <label>USD per hosted attempt<input id="cap" required maxlength="16" inputmode="decimal" autocomplete="off"></label>
+              <button class="primary">Apply</button>
+            </div>
+          </form>
+          <p id="rule"></p>
+          <p class="caption">Changing the limit cancels pending quotes. The separate gateway and request limits still block over-budget requests.</p>
+          <button class="secondary" id="local">Run a restricted packet</button>
+          <p class="caption">Restricted packets stay on private models. They never need cloud spending approval.</p>
+        </aside>
+      </div>
+      <details class="panel" id="budgetPanel">
+        <summary>Plan a spending limit from a monthly budget</summary>
+        <p>Forecast only the requests likely to reach a hosted model. Use your billing records for past spend.</p>
+        <form id="planner">
+          <div class="fields">
+            <label>Monthly budget (USD)<input id="budget" inputmode="decimal" value="25" required></label>
+            <label>Already spent (USD)<input id="spent" inputmode="decimal" value="0" required></label>
+            <label>Hosted requests left<input id="requests" inputmode="numeric" value="50000" required></label>
+            <label>Requests with a retry (%)<input id="retry" inputmode="numeric" value="20" required></label>
+          </div>
+          <dl class="amounts">
+            <div><dt>Remaining budget</dt><dd id="left"></dd></div>
+            <div><dt>Per request with retries</dt><dd id="allowance"></dd></div>
+            <div><dt>Suggested limit per attempt</dt><dd id="limit"></dd></div>
+          </dl>
+          <p id="explain" role="status"></p>
+          <div class="actions">
+            <button class="secondary" id="use">Apply suggested limit</button>
+            <span class="caption">Changing the limit cancels pending quotes. This forecast does not enforce a monthly cap.</span>
+          </div>
+        </form>
+      </details>
+      <section class="panel">
+        <div class="section-top"><h2>Recent hosted decisions</h2><button class="secondary" id="refresh">Refresh</button></div>
+        <div id="rows"></div>
+        <p class="caption">This session shows the most recent decision for each run. The dashboard keeps the attempt history.</p>
+      </section>
+    </div>
+    <footer>
+      <strong>Recorded experiments</strong>
+      <a href="https://github.com/brianmcguire/headpond-for-openclaw/tree/v0.1.0-rc.19/live-routing">Spark and Astra comparison ↗</a>
+      <a href="https://github.com/brianmcguire/headpond-for-openclaw/tree/v0.1.0-rc.19/security">OpenShell security tests ↗</a>
+      <p>These records come from a separate deployment. This lab uses fictional packets and simulated prices.</p>
+    </footer>
+  </main>
+</body>
+</html>

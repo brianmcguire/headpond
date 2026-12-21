@@ -12,6 +12,7 @@ import unittest
 from xml.etree import ElementTree
 
 from headpond.__main__ import Handler, Server
+from headpond.designer import Designer
 from headpond.ledger import Ledger
 from headpond.policy import load_policy
 
@@ -50,7 +51,10 @@ class SkillTest(unittest.TestCase):
         self.addCleanup(directory.cleanup)
         self.ledger = Ledger(Path(directory.name) / "test.sqlite")
         policy = load_policy("config/workflows.example.json")
-        self.server = Server(("127.0.0.1", 0), policy, self.ledger)
+        self.start(policy)
+
+    def start(self, policy, **kwargs):
+        self.server = Server(("127.0.0.1", 0), policy, self.ledger, **kwargs)
         self.addCleanup(self.server.server_close)
         thread = Thread(target=self.server.serve_forever, daemon=True)
         thread.start()
@@ -82,6 +86,22 @@ class SkillTest(unittest.TestCase):
         run_id = json.loads(result.stdout)["run_id"]
         receipt = self.helper("--receipt", None, run_id)
         self.assertEqual(receipt.returncode, 0, receipt.stderr)
+
+        designer = Designer(json.loads(Path("config/adaptive.json").read_text()), self.ledger)
+        self.start(designer.active, designer=designer, adaptive=True)
+        self.server.RequestHandlerClass = RecordingHandler
+        status = self.helper("--routing-status")
+        self.assertEqual(status.returncode, 0, status.stderr)
+        self.assertEqual(json.loads(status.stdout)["threshold"], 400)
+        quote = self.helper("--routing-demo", None, "public")
+        self.assertEqual(quote.returncode, 0, quote.stderr)
+        row = json.loads(quote.stdout)
+        self.assertEqual(row["state"], "pending")
+        self.assertIn("/spend#" + row["run_id"], row["review_url"])
+        self.assertEqual(self.ledger.receipt(row["run_id"])["attempts"], [])
+        private = self.helper("--routing-demo", None, "restricted")
+        self.assertEqual(private.returncode, 0, private.stderr)
+        self.assertEqual(json.loads(private.stdout)["state"], "local")
 
         manifest = Path("skills/headpond/SKILL.md").read_text().split("---\n", 2)[1]
         declarations = re.findall(r"^allowed-tools: (.+)$", manifest, re.MULTILINE)

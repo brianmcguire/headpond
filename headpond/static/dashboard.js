@@ -24,11 +24,18 @@ const statuses = {
   running: "Running",
   dispatching: "Dispatching",
   interrupted: "Interrupted",
+  awaiting_approval: "Awaiting spending approval",
+  approval_expired: "Quote expired",
+  approval_declined: "Spending declined",
+  approval_policy_changed: "Quote canceled by policy change",
+  approval_changed: "Quote changed",
+  pricing_unavailable: "Price unavailable",
 };
 let catalog = [];
 let intake = null;
 let refreshing = 0;
 let busy = false;
+let routingLab = false;
 
 function node(tag, text, className) {
   const element = document.createElement(tag);
@@ -49,6 +56,7 @@ async function api(path, method = "GET", data) {
   if (!response.ok) {
     const error = new Error(body.error?.message || "The request failed.");
     error.run = run;
+    error.approval = response.status === 402 && body.error?.code === "approval_required";
     throw error;
   }
   return { body, run };
@@ -65,6 +73,19 @@ function tokens(value) {
 function announce(message, error = false) {
   byId("notice").textContent = message;
   byId("notice").classList.toggle("error", error);
+}
+
+function reviewLink(id, pending) {
+  const link = node("a", pending ? "Review spending request →" : "Review evidence →");
+  link.href = (pending ? "/spend#" : "/private-intake#") + id;
+  return link;
+}
+
+function explainStop(error) {
+  if (error.approval && error.run) {
+    announce("Hosted call paused for a spending decision. ");
+    byId("notice").append(reviewLink(error.run, true));
+  } else announce(error.message, true);
 }
 
 function metric(name, value) {
@@ -153,14 +174,13 @@ function renderHistory(runs, focusRun) {
     details.id = "run-" + run.id;
     details.open = run.id === focusRun || expanded.has(details.id);
     const summary = node("summary");
-    summary.append(node("strong", run.workflow), node("span", statuses[run.status] +
+    summary.append(node("strong", run.workflow), node("span", (statuses[run.status] || run.status.replaceAll("_", " ")) +
       (run.outcome ? " · " + run.outcome : "") + " · " + dateFormat.format(new Date(run.created_at))));
     details.append(summary);
     details.append(node("p", (run.strategy === "automatic" ? "Inferred workflow" : "Explicit workflow") + (run.pair_id ? " · benchmark" : "") + " · " + run.data_class + " · " + run.policy_revision + " · " + run.id, "empty"));
     for (const attempt of run.attempts) details.append(attemptRow(attempt));
-    if (run.status === "validated" && run.outcome === null) {
-      details.append(outcomeButtons(run.id));
-    }
+    if (run.status === "awaiting_approval") details.append(reviewLink(run.id, true), node("br"));
+    if (run.status === "validated" && run.outcome === null) details.append(outcomeButtons(run.id, run.workflow));
     details.append(receiptLink(run.id));
     return details;
   }));
@@ -251,7 +271,7 @@ function renderCard(data, planning) {
       " · " + (data.strategy === "automatic" ? "Private routes only" : "Explicit workflow") + " · No calls made"));
   } else {
     foot.append(receiptLink(data.run_id));
-    if (!data.outcome && data.status === "validated") foot.append(outcomeButtons(data.run_id));
+    if (!data.outcome && data.status === "validated") foot.append(outcomeButtons(data.run_id, data.workflow));
   }
   card.append(foot);
 }
@@ -264,8 +284,12 @@ function receiptLink(id) {
   return link;
 }
 
-function outcomeButtons(runId) {
+function outcomeButtons(runId, workflow) {
   const options = node("div", undefined, "outcomes");
+  if (routingLab && ["vendor.intake", "vendor.intake.public"].includes(workflow)) {
+    options.append(reviewLink(runId, false));
+    return options;
+  }
   for (const [label, status] of [["Accept outcome", "accepted"], ["Reject outcome", "rejected"]]) {
     const button = node("button", label, "secondary");
     button.type = "button";
@@ -309,6 +333,8 @@ function showResult(body) {
 
 function setBusy(value) {
   busy = value;
+  byId("guide").disabled = value;
+  if (value) byId("guide-tip").hidden = true;
   byId("send").disabled = value || ["over_limit", "unpriced"].includes(currentPlan?.decision);
   for (const id of ["workflow", "prompt", "estimate-limit", "preview"]) byId(id).disabled = value;
   byId("planner").inert = value;
@@ -327,6 +353,15 @@ function fillPrompt() {
     " without running it. Show the route and estimated cost including retries. Wait for my approval.\n\n" +
     "[Your approved request]\n\nAfter reviewing the estimate, send a separate message:\nUse Headpond with " + id +
     ". Use the preview revision and estimate as the limit. Send once and return the full receipt.";
+  if (routingLab) {
+    byId("chat-help").textContent = "Set HEADPOND_PORT=" + (location.port || "80") +
+      " for the installed Headpond helper. Use fictional data. If a quote is pending, open the review link and avoid resubmitting.";
+    if (["vendor.intake", "vendor.intake.public"].includes(id)) {
+      const access = id.endsWith(".public") ? "public" : "restricted";
+      byId("chat-example").textContent = "Use Headpond to run the " + access +
+        " routing demo once with its built-in long packet. Return the run ID and the review link. Leave decisions to me.";
+    }
+  }
   byId("body-example").textContent = JSON.stringify({
     model: id, messages: [{role: "user", content: sample || "[Your approved request]"}],
   }, null, 2);
@@ -349,7 +384,7 @@ async function runPlayground(event) {
   } catch (error) {
     resetPreview();
     run = error.run;
-    announce(error.message, true);
+    explainStop(error);
   } finally {
     byId("mode-filter").value = workflow.mode;
     if (byId("workflow-filter").value !== workflow.id) byId("workflow-filter").value = "";
@@ -365,18 +400,27 @@ async function runDemos() {
   resetPreview();
   announce("Running demo requests…");
   try {
-    let count = 0;
+    let completed = 0;
+    const held = [];
     for (const item of catalog.filter((workflow) => workflow.mode === "demo")) {
-      await send(item.id, item.sample);
-      count += 1;
+      const samples = [item.sample];
       if (item.id === "summarize" && item.sample.length < 180) {
-        await send(item.id, item.sample + " " + item.sample);
-        count += 1;
+        samples.push(item.sample + " " + item.sample);
+      }
+      for (const sample of samples) {
+        try {
+          await send(item.id, sample);
+          completed += 1;
+        } catch (error) {
+          if (!error.approval || !error.run) throw error;
+          held.push(error.run);
+        }
       }
     }
-    announce(count + " demo requests recorded.");
+    announce(completed + " demo requests completed." + (held.length ? " " + held.length + " awaiting approval. " : ""));
+    if (held.length) byId("notice").append(reviewLink(held[0], true));
   } catch (error) {
-    announce(error.message, true);
+    explainStop(error);
   } finally {
     byId("mode-filter").value = "demo";
     byId("workflow-filter").value = "";
@@ -443,15 +487,23 @@ async function runComparison(event) {
   try {
     const {body} = await api("/api/comparisons", "POST", {workflow: byId("case").value});
     output.replaceChildren();
+    let pending;
     for (const [key, label] of [["explicit", "Current response"], ["automatic", "Local intake response"]]) {
       const details = node("details");
-      details.append(node("summary", label), node("pre", body.arms[key].content ?? body.arms[key].error));
+      const arm = body.arms[key];
+      details.append(node("summary", label));
+      if (arm.error === "approval_required" && arm.run_id) {
+        pending = arm.run_id;
+        details.append(reviewLink(arm.run_id, true));
+        details.open = true;
+      } else details.append(node("pre", arm.content ?? arm.error));
       output.append(details);
     }
     output.hidden = false;
     byId("mode-filter").value = intake.mode;
     byId("workflow-filter").value = body.expected;
-    announce("Comparison recorded. Review each response before accepting an outcome.");
+    if (pending) explainStop({approval: true, run: pending});
+    else announce("Comparison recorded. Review each response before accepting an outcome.");
     await refresh();
   } catch (error) {
     announce(error.message, true);
@@ -460,11 +512,63 @@ async function runComparison(event) {
   }
 }
 
+async function openInvoice(invoice) {
+  if (busy) return;
+  setBusy(true);
+  resetPreview();
+  showResult(null);
+  try {
+    const {run} = await send(invoice.id, invoice.sample);
+    byId("mode-filter").value = "demo";
+    byId("workflow-filter").value = invoice.id;
+    await refresh(run);
+    announce("Invoice demo recorded. Review the attempts under Recorded activity.");
+    byId("guide-tip").hidden = false;
+    byId("guide-tip").scrollIntoView({block: "start"});
+  } catch (err) {
+    explainStop(err);
+  } finally {
+    setBusy(false);
+  }
+}
+
+async function loadLab() {
+  // A gateway without the optional lab can still run ordinary workflows.
+  try {
+    routingLab = (await api("/api/features")).body.adaptive === true;
+  } catch { return; }
+  if (!routingLab) return;
+  byId("lab-setup").hidden = true;
+  byId("lab-tools").hidden = false;
+  byId("model-link").textContent = "View simulated models";
+  byId("lab-copy").textContent = "Routing lab · Test a local-first rule with simulated models and review the outcome.";
+  const invoice = catalog.find(item => item.id === "invoice.extract" && item.mode === "demo");
+  if (invoice) {
+    byId("guide").hidden = false;
+    byId("guide").addEventListener("click", () => openInvoice(invoice));
+    for (const id of ["mode-filter", "workflow-filter"]) {
+      byId(id).addEventListener("change", () => { byId("guide-tip").hidden = true; });
+    }
+  }
+  async function countPending() {
+    if (document.hidden) return;
+    const link = byId("approvals");
+    try {
+      const {body} = await api("/api/spend");
+      const count = body.rows.filter(row => row.state === "pending").length;
+      link.textContent = "Spending approvals" + (count ? " (" + count + ")" : "");
+    } catch { link.textContent = "Spending approvals"; }
+  }
+  countPending();
+  setInterval(countPending, 5000);
+}
+
 async function start() {
   try {
     const { body } = await api("/api/workflows");
     catalog = body.workflows;
     intake = body.intake;
+    await loadLab();
     byId("policy-status").textContent = (body.demo ? "Demo" : "Local preview") + " · " + body.revision;
     for (const workflow of catalog) {
       byId("workflow").add(new Option(workflow.label + " · " + workflow.data_class, workflow.id));

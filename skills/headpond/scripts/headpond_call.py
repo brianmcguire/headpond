@@ -36,6 +36,9 @@ def call(port, method, path, payload=None):
                 "unknown_run": "No receipt found for that run ID.",
             }
             code = json.loads(content).get("error", {}).get("code")
+            if code == "approval_required" and run_id and re.fullmatch(r"[0-9a-f]{32}", run_id):
+                raise GatewayError(f"Spending decision pending for {run_id}. Do not retry. "
+                                   f"Review at http://127.0.0.1:{port}/spend#{run_id}")
             message = errors.get(code, f"Headpond returned HTTP {response.status}.")
             if run_id and re.fullmatch(r"[0-9a-f]{32}", run_id):
                 message += f" Check --receipt {run_id} before retrying."
@@ -82,6 +85,26 @@ def run(request, port=8080, *, preview=False, limit=None, revision=None):
     return output
 
 
+def adaptive(port, access=None):
+    """Read the routing state or submit one built-in fictional packet. No decision endpoint."""
+    state, _ = call(port, "GET", "/api/adaptive")
+    if state.get("simulated") is not True:
+        raise GatewayError("Use the Headpond routing simulator for this command.")
+    summary = {k: state[k] for k in ("mode", "source", "threshold", "preview", "simulated")}
+    if access is None:
+        summary["review_url"] = f"http://127.0.0.1:{port}/adaptive"
+        return summary
+    row, _ = call(port, "POST", "/api/spend/request", {"fixture": "complex", "access": access})
+    key = row["run_id"]
+    if not re.fullmatch(r"[0-9a-f]{32}", key) or row.get("simulated") is not True:
+        raise GatewayError("Could not confirm the simulator response. Do not repeat the request.")
+    result = {k: row[k] for k in ("run_id", "state", "model", "workflow", "estimated_usd",
+                                  "threshold_usd", "expires_at", "question", "simulated") if k in row}
+    path = f"spend#{key}" if row["state"] == "pending" else "private-intake"
+    result["review_url"] = f"http://127.0.0.1:{port}/{path}"
+    return result
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group(required=True)
@@ -90,10 +113,12 @@ def main():
     mode.add_argument("--stdin-json", action="store_true", help="read a workflow and text as JSON")
     mode.add_argument("--preview", action="store_true", help="preview workflow and text from stdin without inference")
     mode.add_argument("--receipt", metavar="RUN_ID", help="read all attempts for one run")
+    mode.add_argument("--routing-status", action="store_true", help="read the simulator's active cutoff")
+    mode.add_argument("--routing-demo", choices=("public", "restricted"), help="run one simulated packet")
     parser.add_argument("--max-estimate-usd", help="stop if the route estimate is unknown or above this USD amount")
     parser.add_argument("--revision", help="require the policy revision from a preview")
     args = parser.parse_args()
-    if (args.list_workflows or args.receipt is not None) and (
+    if (args.list_workflows or args.receipt is not None or args.routing_status or args.routing_demo) and (
             args.max_estimate_usd is not None or args.revision is not None):
         parser.error("Limits and revisions apply only to requests and previews.")
     value = os.environ.get("HEADPOND_PORT", "8080")
@@ -101,6 +126,9 @@ def main():
         parser.error("Set HEADPOND_PORT to a local port from 1 to 65535.")
     port = int(value)
     try:
+        if args.routing_status or args.routing_demo:
+            print(json.dumps(adaptive(port, args.routing_demo)))
+            return 0
         if args.receipt is not None:
             if not re.fullmatch(r"[0-9a-f]{32}", args.receipt):
                 parser.error("Expected a 32-character lowercase hexadecimal run ID.")

@@ -1,14 +1,18 @@
 ---
 name: headpond
-description: LLM tokenomics for OpenClaw. Start the Headpond gateway first. Preview costs, set per-request estimate limits and route business workflows. Track tokens, retries and cost per accepted result.
+description: LLM tokenomics for OpenClaw. Route business workflows by policy and track tokens, retries and cost per accepted result. Try automatic adaptive routing and spending approvals in the local simulator. Start Headpond first.
 homepage: https://github.com/brianmcguire/headpond
-allowed-tools: 'exec(python3 "{baseDir}/scripts/headpond_call.py":*) Env(HEADPOND_PORT) Fetch(GET http://127.0.0.1:{port}/healthz) Fetch(GET http://127.0.0.1:{port}/v1/models) Fetch(POST http://127.0.0.1:{port}/api/preview) Fetch(POST http://127.0.0.1:{port}/v1/chat/completions) Fetch(GET http://127.0.0.1:{port}/api/runs/{run_id}/receipt)'
+allowed-tools: 'exec(python3 "{baseDir}/scripts/headpond_call.py":*) Env(HEADPOND_PORT) Fetch(GET http://127.0.0.1:{port}/healthz) Fetch(GET http://127.0.0.1:{port}/v1/models) Fetch(POST http://127.0.0.1:{port}/api/preview) Fetch(POST http://127.0.0.1:{port}/v1/chat/completions) Fetch(GET http://127.0.0.1:{port}/api/runs/{run_id}/receipt) Fetch(GET http://127.0.0.1:{port}/api/adaptive) Fetch(POST http://127.0.0.1:{port}/api/spend/request)'
 metadata: {"openclaw":{"requires":{"bins":["python3"]}}}
 ---
 
 # Headpond
 
 Headpond is an open-source gateway for LLM tokenomics. Ask OpenClaw to preview the route and estimated cost for a business workflow. When you choose to run it, OpenClaw returns the answer, selected model and run ID. Look up the receipt by ID to see what each attempt cost and whether someone accepted the result.
+
+**Automatic adaptive routing** lets you test when a local model can take on more work. In the simulator, Headpond compares reviewed outcomes and cost per accepted result, checks both routes against the same evidence, then applies one change if you opt in. A rejected local result restores the earlier rule. Your standard gateway keeps its own rules.
+
+[Watch automatic adaptive routing in action](https://youtu.be/Timrlv62ZWM) · [See Headpond for OpenClaw](https://youtu.be/S5v2CVljuOM) · [Try the simulator](https://github.com/brianmcguire/headpond/blob/main/docs/adaptive-routing.md)
 
 ## Start the Headpond gateway first
 
@@ -20,13 +24,21 @@ Headpond is an open-source gateway for LLM tokenomics. Ask OpenClaw to preview t
 
 [![Headpond routes a named or locally inferred workflow through approved models, validates the response and tracks the cost of each attempt.](https://raw.githubusercontent.com/brianmcguire/headpond/4aad9c672309250abb1271f676fbab3ab84b8231/docs/media/routing.png)](https://github.com/brianmcguire/headpond#how-routing-works)
 
-[Watch the 90-second walkthrough](https://youtu.be/leiSzJrNx3Q) · [Download v1.1.0 and video captions](https://github.com/brianmcguire/headpond/releases/tag/v1.1.0) · [Explore the interactive diagrams](https://github.com/brianmcguire/headpond/tree/main/docs/diagrams) · [Follow the OpenClaw request](https://github.com/brianmcguire/headpond/blob/main/docs/openclaw.md#follow-one-request-from-chat)
+[Watch the 90-second agent workflow](https://youtu.be/leiSzJrNx3Q) · [Explore the interactive diagrams](https://github.com/brianmcguire/headpond/tree/main/docs/diagrams) · [Follow the OpenClaw request](https://github.com/brianmcguire/headpond/blob/main/docs/openclaw.md#follow-one-request-from-chat)
 
-The video opens with an illustrative cost comparison and a simulated workflow. The separate hackathon replay at 00:49 uses NVIDIA OpenShell, spending approvals and vendor intake tools specific to that build.
+## Try automatic adaptive routing with OpenClaw
+
+Start the [separate simulator](https://github.com/brianmcguire/headpond/blob/main/docs/adaptive-routing.md) and [point the helper at its port](https://github.com/brianmcguire/headpond/blob/main/docs/openclaw.md#use-another-local-port), normally 8097. It uses fictional data and simulated prices. The OpenShell sandbox shown in the walkthrough is a separate experiment.
+
+1. Ask “Use Headpond to check automatic routing status. Show the active cutoff and the route for the public example.”
+2. Ask “Use Headpond to run the public routing demo once. Tell me if it needs my approval.” Above the spending threshold, review that one attempt in the browser. Only a person can approve it. The restricted example stays private.
+3. In the [routing dashboard](http://127.0.0.1:8097/adaptive), choose **Example history**, **Enable auto once** and **Run paired check**. Run the public packet and review its evidence. Reject the local result to see the previous cutoff return. Ask for the receipt by run ID to check estimated cost.
+
+Return the helper to the team gateway for the remaining examples. Automatic intake matches a request to a workflow. Adaptive routing changes a rule for the simulator’s public example only.
 
 ## Preview the cost before running a workflow
 
-With the v1.1.0 gateway running the team example above and skill v1.1.3 installed, try this in OpenClaw.
+With the v1.2.0 gateway running the team example above and skill v1.2.0 installed, try this in OpenClaw.
 
 > Preview Headpond workflow release.notes for “Draft release notes. We added CSV export.” Use a $0.01 estimate limit. Show the route, possible retry, total estimate and decision. Stop before execution.
 
@@ -65,7 +77,7 @@ The team policy from the startup steps above contains **project.brief** and **re
 With the gateway running, use a second terminal to install the skill for your agent. For an existing installation, use `openclaw skills update @brianmcguire/headpond` in place of the install command.
 
 ```sh
-openclaw skills install @brianmcguire/headpond --version 1.1.3
+openclaw skills install @brianmcguire/headpond --version 1.2.0
 openclaw skills info headpond
 ```
 
@@ -107,7 +119,7 @@ LiteLLM offers multi-provider routing, fallbacks and a configurable Auto Router.
 
 OpenClaw uses `exec` only to run the bundled `scripts/headpond_call.py` with Python 3. The `Env` and `Fetch` entries describe what that helper does internally. Do not invoke separate environment, browsing or HTTP tools. Keep the host's execution approvals in place.
 
-The helper reads only the optional `HEADPOND_PORT` setting for `{port}` (default 8080). It contacts **127.0.0.1** to check health, list workflows, preview a request, run an approved request or look up a receipt by its 32-character hexadecimal `{run_id}`. It needs no provider credentials. The separate gateway may send approved text to a hosted provider under the workflow policy.
+The helper reads only the optional `HEADPOND_PORT` setting for `{port}` (default 8080). It contacts **127.0.0.1** to check health, list workflows, preview a request, run an approved request or look up a receipt by its 32-character hexadecimal `{run_id}`. For the simulator, it can also read routing status and submit a built-in fictional packet. It needs no provider credentials. The separate gateway may send approved text to a hosted provider under the workflow policy.
 
 ## Agent instructions
 
@@ -118,6 +130,8 @@ When asked which Headpond workflows are available, run the following read-only c
 ```bash
 python3 "{baseDir}/scripts/headpond_call.py" --list-workflows
 ```
+
+For an explicit simulator status request, use the same helper with `--routing-status`. For an explicit request to run the built-in routing demo once, use `--routing-demo public` or `--routing-demo restricted` as requested. These commands accept no customer text. Return the simulated state, run ID when available and the local review link. On a pending decision or approval request, stop and direct the operator to the spending page. Never repeat the submission, approve spending, attest evidence, record an outcome or change a routing rule. For a later lookup use the receipt command.
 
 When the user asks for an estimate or route preview, use `--preview` with the same JSON on stdin as `--stdin-json`. Report the route, boundary, possible retry, estimated cost, policy revision and decision, then stop. Divide `estimated_cost_nano` by 1,000,000,000 to show USD. Leave missing amounts unknown. Never substitute execution for a failed preview. If the user sets an estimate limit, pass `--max-estimate-usd` with that decimal amount on both preview and execution. Never raise or remove the requested limit. When asked to run a reviewed preview, keep the exact workflow and text, pass `--revision` with its revision and respect the approved amount. Stop on any mismatch, unknown price under a limit, or refusal.
 

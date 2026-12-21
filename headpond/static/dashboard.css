@@ -29,6 +29,22 @@ p { color: var(--muted); }
 .intro p { margin-top: 6px; }
 .notice { min-height: 36px; padding-top: 8px; font-size: .92rem; }
 .notice.error { color: var(--danger); }
+.notice a, .routing-entry a { color: var(--accent); font-weight: 700; }
+.routing-entry {
+  margin-top: 20px; padding: 14px 18px; background: var(--soft); border-radius: 10px;
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+}
+.routing-entry div { flex: 1 1 290px; }
+.routing-entry p, .routing-entry a { font-size: .9rem; }
+.routing-entry a { background: var(--surface); }
+#guide { margin-top: 15px; }
+#guide-tip { scroll-margin-top: 18px; }
+.history-box .outcomes a { display: inline-block; margin-top: 6px; }
+@media(max-width: 560px) {
+  .routing-entry { padding: 12px; }
+  .routing-entry .actions { gap: 8px; }
+  .routing-entry .link-button { font-size: .84rem; padding: 7px 9px; }
+}
 .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 20px; }
 .playground { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.45fr); gap: 15px 32px; }
 .playground p { max-width: 34ch; }

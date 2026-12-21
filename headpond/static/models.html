@@ -19,10 +19,15 @@
   </header>
   <main class="wrap">
     <div class="intro">
-      <div><h1>Models</h1><p>Discover models, review token prices and connect a model to a workflow.</p></div>
+      <div><h1>Models</h1><p id="subtitle">Discover models, review token prices and connect a model to a workflow.</p></div>
       <button class="primary" id="new" type="button" hidden>+ Register model</button>
     </div>
     <p id="notice" role="status" hidden></p>
+    <section id="simulated" class="panel" hidden>
+      <h2>Routing lab</h2>
+      <p>Choose these simulated deployments in the <a href="/designer">workflow designer</a>. The lab runs without credentials. To use providers, <a href="https://github.com/brianmcguire/headpond/blob/main/docs/models.md">set up the standard gateway ↗</a>.</p>
+      <div id="simulators"></div>
+    </section>
     <section class="panel access" id="setup" hidden>
       <img src="/headpond.png" alt="" width="64" height="64">
       <h2>Enable model management</h2>

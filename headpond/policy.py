@@ -8,12 +8,14 @@ from typing import TYPE_CHECKING
 from pathlib import Path
 from urllib.parse import urlsplit
 
+from . import vendor
+
 if TYPE_CHECKING:
     from .intake import Intake
 
 IDENTIFIER = re.compile(r"[a-zA-Z0-9][a-zA-Z0-9_.-]{0,79}\Z")
 BOUNDARIES = {"private", "hosted"}
-VALIDATORS = {"nonempty", "ticket", "invoice"}
+VALIDATORS = {"nonempty", "ticket", "invoice", "vendor_intake"}
 
 
 @dataclass(frozen=True)
@@ -40,6 +42,7 @@ class Workflow:
     max_output_tokens: int
     validator: str
     sample: str
+    allowed_boundaries: tuple[str, ...] = ("private",)
 
 
 @dataclass(frozen=True)
@@ -48,6 +51,7 @@ class Policy:
     workflows: dict[str, Workflow]
 
     intake: "Intake | None" = None
+    deployment_catalog: dict[str, Deployment] = field(default_factory=dict, repr=False)
 
     @property
     def demo(self):
@@ -145,12 +149,17 @@ def parse_policy(raw, credentials=None):
         validator = entry["validator"]
         if validator not in VALIDATORS:
             raise ValueError(f"Invalid validator for {name}")
+        if validator == "vendor_intake":
+            if name not in vendor.WORKFLOWS:
+                raise ValueError("The vendor evidence check is for the two bundled intake workflows only.")
+            if name == vendor.PRIVATE and data_class != "restricted":
+                raise ValueError("The restricted intake workflow must remain private.")
         workflows[name] = Workflow(
             name, text_field(entry["label"], "workflow label"), data_class, routes, threshold,
             bounded_integer(entry["max_output_tokens"], 1, 4096, "max_output_tokens"),
-            validator, text_field(entry["sample"], "sample", 2000),
+            validator, text_field(entry["sample"], "sample", 2000), tuple(boundaries),
         )
     if not workflows:
         raise ValueError("Configure at least one workflow")
     from .intake import load_intake
-    return Policy(revision, workflows, load_intake(raw.get("intake"), workflows, deployments))
+    return Policy(revision, workflows, load_intake(raw.get("intake"), workflows, deployments), deployments)
