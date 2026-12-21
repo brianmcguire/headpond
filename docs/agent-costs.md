@@ -8,7 +8,7 @@ An agent can ask two different questions. **What could this request cost?** Prev
 
 ## Upgrade an existing installation
 
-Use the [v1.3.0 gateway](https://github.com/brianmcguire/headpond/releases/tag/v1.3.0) with the [1.3.3 OpenClaw skill](https://clawhub.ai/brianmcguire/skills/headpond). If the v1.3.0 gateway is already running, skip to step 4 for the [skill update](openclaw.md#tool-scope). For a first installation, start with [the demo](#try-it-without-credentials).
+Use the [v1.3.0 gateway](https://github.com/brianmcguire/headpond/releases/tag/v1.3.0) with the [1.3.4 OpenClaw skill](https://clawhub.ai/brianmcguire/skills/headpond). If the v1.3.0 gateway is already running, skip to step 4 for the [skill update](openclaw.md#tool-scope). For a first installation, start with [the demo](#try-it-without-credentials).
 
 1. **Keep the existing data.** Note your startup settings, policy path, database location and port. Back up your policy, data directory or named volume, and any provider key material before upgrading. Keep local changes separate from the release files.
 2. **Update the gateway first.** In a clean checkout tracking `main`, run `git pull --ff-only`. If you have local edits or the branches have diverged, stop and reconcile those changes before continuing. For a version-pinned deployment, use the [v1.3.0 source](https://github.com/brianmcguire/headpond/tree/v1.3.0) with the same settings and storage.

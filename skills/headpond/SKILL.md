@@ -8,11 +8,20 @@ metadata: {"openclaw":{"requires":{"bins":["python3"]}}}
 
 # Headpond
 
-This skill is a local client for the open-source Headpond gateway. Preview a business workflow in OpenClaw before spending tokens. When you ask to run it, the helper returns the answer, model and run ID. Use that ID to look up the token counts, estimated cost and review state of one run.
+Preview a business workflow in OpenClaw, then use your local Headpond gateway to see which model ran, how many tokens it used and what each attempt cost.
+
+| [▶ Dashboard tour · 2:28](https://youtu.be/trWJYw8RCO0) | [▶ Animated demo · 2:10](https://youtu.be/wv3usSpmylo) |
+| :---: | :---: |
+| [![Watch automatic adaptive routing and LLM tokenomics in the Headpond dashboard](https://raw.githubusercontent.com/brianmcguire/headpond/84016eaeebc32df976ae3789c77cf3c8ad6a90b1/docs/media/automatic-routing-thumbnail.png)](https://youtu.be/trWJYw8RCO0) | [![Watch Pip route an OpenClaw request between local and hosted models](https://raw.githubusercontent.com/brianmcguire/headpond/84016eaeebc32df976ae3789c77cf3c8ad6a90b1/docs/media/pip-animated-demo-thumbnail.jpg)](https://youtu.be/wv3usSpmylo) |
+| See how a workflow owner sets up adaptive routing in the gateway dashboard. | Follow Pip through a failed check and a retry. See what one accepted result costs. |
+
+Both videos use sample data and prices. [Download the videos and English captions](https://github.com/brianmcguire/headpond/releases/tag/v1.3.0).
+
+When you ask to run a workflow, the helper returns the answer, selected model and run ID. Use the ID to look up the receipt and review state.
 
 **In the separate gateway dashboard**, workflow owners can compare cost per accepted result and enable automatic adaptive routing. The skill cannot run paired comparisons, record acceptance or change routing policies. Its `--routing-status` and `--routing-demo` commands are simulator-only. For a live workflow, use `--preview` to see which model the gateway would select.
 
-[Set up live routing](https://github.com/brianmcguire/headpond/blob/main/docs/live-routing.md) · [Watch the simulator walkthrough](https://youtu.be/u2SMFIHZnME) · [Watch the dashboard walkthrough and LLM tokenomics overview](https://youtu.be/trWJYw8RCO0)
+[Set up live routing](https://github.com/brianmcguire/headpond/blob/main/docs/live-routing.md) · [Watch the simulator walkthrough](https://youtu.be/u2SMFIHZnME)
 
 ## Start the Headpond gateway first
 
@@ -24,7 +33,7 @@ This skill is a local client for the open-source Headpond gateway. Preview a bus
 
 [![Headpond routes a named or locally inferred workflow through approved models, validates the response and tracks the cost of each attempt.](https://raw.githubusercontent.com/brianmcguire/headpond/4aad9c672309250abb1271f676fbab3ab84b8231/docs/media/routing.png)](https://github.com/brianmcguire/headpond#how-routing-works)
 
-[Watch the animated OpenClaw demo](https://youtu.be/wv3usSpmylo) · [Explore the interactive diagrams](https://github.com/brianmcguire/headpond/tree/main/docs/diagrams) · [Follow the OpenClaw request](https://github.com/brianmcguire/headpond/blob/main/docs/openclaw.md#follow-one-request-from-chat)
+[Explore the interactive diagrams](https://github.com/brianmcguire/headpond/tree/main/docs/diagrams) · [Follow the OpenClaw request](https://github.com/brianmcguire/headpond/blob/main/docs/openclaw.md#follow-one-request-from-chat)
 
 ## Preview a live workflow in OpenClaw
 
@@ -44,7 +53,7 @@ Return the helper to the team gateway for the remaining examples. Automatic inta
 
 ## Preview the cost before running a workflow
 
-With the v1.3.0 gateway running the team example above and skill v1.3.3 installed, try this in OpenClaw.
+With the v1.3.0 gateway running the team example above and skill v1.3.4 installed, try this in OpenClaw.
 
 > Preview Headpond workflow release.notes for “Draft release notes. We added CSV export.” Use a $0.01 estimate limit. Show the route, possible retry, total estimate and decision. Stop before execution.
 
@@ -83,7 +92,7 @@ The team policy from the startup steps above contains **project.brief** and **re
 With the gateway running, use a second terminal to install the skill for your agent. For an existing installation, use `openclaw skills update @brianmcguire/headpond` in place of the install command.
 
 ```sh
-openclaw skills install @brianmcguire/headpond --version 1.3.3
+openclaw skills install @brianmcguire/headpond --version 1.3.4
 openclaw skills info headpond
 ```
 

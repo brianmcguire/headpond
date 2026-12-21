@@ -2,6 +2,15 @@
 
 **Headpond is an open-source gateway for LLM tokenomics.** It routes each business request to an approved model and shows what it cost to get a result your team accepted. See the tokens spent on the first attempt, the retries and the work that never passed review.
 
+## Watch the demo
+
+| [▶ Dashboard tour · 2:28](https://youtu.be/trWJYw8RCO0) | [▶ Animated demo · 2:10](https://youtu.be/wv3usSpmylo) |
+| :---: | :---: |
+| [![Watch automatic adaptive routing and LLM tokenomics in the Headpond dashboard](docs/media/automatic-routing-thumbnail.png)](https://youtu.be/trWJYw8RCO0) | [![Watch Pip route an OpenClaw request between local and hosted models](docs/media/pip-animated-demo-thumbnail.jpg)](https://youtu.be/wv3usSpmylo) |
+| [Set up adaptive routing](docs/live-routing.md) and see when a workflow can move more requests to a local model. | Follow Pip through a failed check and a retry. [Trace the cost of one accepted result](docs/agent-costs.md#try-it-without-credentials). |
+
+Both videos use sample data and prices. [Download the videos and English captions](https://github.com/brianmcguire/headpond/releases/tag/v1.3.0).
+
 **New in [v1.3.0](https://github.com/brianmcguire/headpond/releases/tag/v1.3.0)** · [Enable adaptive routing on your workflows](docs/live-routing.md) · [Set up OpenClaw](docs/openclaw.md) · [Upgrade](docs/agent-costs.md#upgrade-an-existing-installation) · [Try the simulator](#try-automatic-adaptive-routing)
 
 A cheaper model can cost more if it needs several attempts. **Can more work stay local without lowering quality?** Run your own examples through two approved models and review both answers. When the private model meets your acceptance and savings targets, Headpond can change that workflow’s routing rule automatically. The next request uses the new policy. A failure or rejection on the expanded route restores the previous cutoff.
@@ -22,7 +31,7 @@ An application or OpenClaw can name the workflow or ask Headpond to infer it loc
 
 The dashboard connects each run to its model calls, token use, estimated cost and review decision. **Cost per accepted result** includes spend on classification, retries and unsuccessful work. A reviewer or your application decides which results count as accepted.
 
-[Try the Docker demo](#docker-quickstart) · [Register a model](docs/models.md) · [Design a workflow](docs/designer.md) · [Connect an application](docs/workflows.md#3-connect-an-application) · [Use OpenClaw](docs/openclaw.md) · [Watch the walkthrough](#watch-the-demo)
+[Try the Docker demo](#docker-quickstart) · [Register a model](docs/models.md) · [Design a workflow](docs/designer.md) · [Connect an application](docs/workflows.md#3-connect-an-application) · [Use OpenClaw](docs/openclaw.md)
 
 ## Enable automatic routing on a business workflow
 
@@ -119,20 +128,11 @@ curl -i http://127.0.0.1:8080/v1/chat/completions \
   --data '{"model":"headpond.auto","messages":[{"role":"user","content":"Draft release notes. We added CSV export and fixed sorting."}]}'
 ```
 
-**OpenClaw.** On the machine that runs the helper, install the skill with `openclaw skills install @brianmcguire/headpond --version 1.3.3`. For older installations, [upgrade the gateway and skill](docs/agent-costs.md#upgrade-an-existing-installation). In your current chat, ask the agent to run the skill's Python helper with `--list-workflows`. Confirm the IDs above, then send this request.
+**OpenClaw.** On the machine that runs the helper, install the skill with `openclaw skills install @brianmcguire/headpond --version 1.3.4`. For older installations, [upgrade the gateway and skill](docs/agent-costs.md#upgrade-an-existing-installation). In your current chat, ask the agent to run the skill's Python helper with `--list-workflows`. Confirm the IDs above, then send this request.
 
 > Use Headpond with headpond.auto. Send “Draft release notes. We added CSV export and fixed sorting.” once. Return the resolved workflow, model and run ID.
 
 **Check the result.** Both paths should resolve to `release.notes` on `demo-standard`. The API reports `headpond_workflow` and the `X-Headpond-Run-Id` header. The skill reports `resolved_workflow` and `run_id`. Refresh the [dashboard](http://127.0.0.1:8080) and match each ID under **Recent requests**. The team policy simulates model responses and pricing. [Connect real models](docs/workflows.md#5-connect-actual-models-and-review-cost) · [Remote agents and alternate ports](docs/openclaw.md#use-another-local-port)
-
-## Watch the demo
-
-[![HeadPond for OpenClaw. Automatic Adaptive Routing.](docs/media/automatic-routing-thumbnail.png)](https://youtu.be/trWJYw8RCO0)
-
-- [Automatic adaptive routing and LLM tokenomics (2:28)](https://youtu.be/trWJYw8RCO0). Connect a private model and an approved baseline, review paired answers and verify the new cutoff in the dashboard. [Set up your own workflow](docs/live-routing.md).
-- [Which model gets the job? An animated OpenClaw demo (2:10)](https://youtu.be/wv3usSpmylo). Follow Pip through a missed fact, a routing change and a retry. See how rejected answers affect cost per accepted result. [Try an agent request](docs/agent-costs.md#try-it-without-credentials).
-
-Both videos use illustrative examples and rates. [Download the videos and English captions](https://github.com/brianmcguire/headpond/releases/tag/v1.3.0).
 
 ### Separate simulator walkthrough
 
