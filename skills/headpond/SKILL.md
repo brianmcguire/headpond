@@ -12,7 +12,7 @@ Headpond is an open-source gateway for LLM tokenomics. Ask OpenClaw to preview t
 
 **Automatic adaptive routing** lets you test when a local model can take on more work. In the simulator, Headpond compares reviewed outcomes and cost per accepted result, checks both routes against the same evidence, then applies one change if you opt in. A rejected local result restores the earlier rule. Your standard gateway keeps its own rules.
 
-[Watch automatic adaptive routing in action](https://youtu.be/Timrlv62ZWM) · [See Headpond for OpenClaw](https://youtu.be/S5v2CVljuOM) · [Try the simulator](https://github.com/brianmcguire/headpond/blob/main/docs/adaptive-routing.md)
+[Watch automatic adaptive routing in action](https://youtu.be/u2SMFIHZnME) · [See Headpond for OpenClaw](https://youtu.be/S5v2CVljuOM) · [Try the simulator](https://github.com/brianmcguire/headpond/blob/main/docs/adaptive-routing.md)
 
 ## Start the Headpond gateway first
 
@@ -38,7 +38,7 @@ Return the helper to the team gateway for the remaining examples. Automatic inta
 
 ## Preview the cost before running a workflow
 
-With the v1.2.0 gateway running the team example above and skill v1.2.0 installed, try this in OpenClaw.
+With the v1.2.0 gateway running the team example above and skill v1.2.1 installed, try this in OpenClaw.
 
 > Preview Headpond workflow release.notes for “Draft release notes. We added CSV export.” Use a $0.01 estimate limit. Show the route, possible retry, total estimate and decision. Stop before execution.
 
@@ -77,7 +77,7 @@ The team policy from the startup steps above contains **project.brief** and **re
 With the gateway running, use a second terminal to install the skill for your agent. For an existing installation, use `openclaw skills update @brianmcguire/headpond` in place of the install command.
 
 ```sh
-openclaw skills install @brianmcguire/headpond --version 1.2.0
+openclaw skills install @brianmcguire/headpond --version 1.2.1
 openclaw skills info headpond
 ```
 

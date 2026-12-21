@@ -1,8 +1,10 @@
 # What the routing walkthrough demonstrates
 
-[Watch the 1:49 walkthrough](https://youtu.be/Timrlv62ZWM) · [Reproduce the decision locally](adaptive-routing.md) · [Inspect the original RC19 release](https://github.com/brianmcguire/headpond-for-openclaw/tree/v0.1.0-rc.19)
+[Watch the 1:49 walkthrough](https://youtu.be/u2SMFIHZnME) · [Reproduce the decision locally](adaptive-routing.md) · [Inspect the original RC19 release](https://github.com/brianmcguire/headpond-for-openclaw/tree/v0.1.0-rc.19)
 
 Headpond uses a business outcome as the unit of comparison. If the first reply fails a check and a second attempt succeeds, both attempts cost money. The denominator grows only when a reviewer accepts the work. That distinction matters when deciding which model should receive the next request.
+
+The [updated recording and English captions](https://github.com/brianmcguire/headpond-for-openclaw/tree/9df3f9e2af6ccbdba5befbabcc89eeca21a187cd) use the same routing code as RC19. The walkthrough opens with the cost of a successful business outcome. When an agent works unattended, an inexpensive call can become expensive if it needs retries or produces work that nobody accepts.
 
 ## From the OpenClaw challenge to Headpond v1.2
 

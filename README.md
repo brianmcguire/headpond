@@ -2,7 +2,7 @@
 
 **Headpond is an open-source gateway for LLM tokenomics.** It routes each business request to an approved model and shows what it cost to get a result your team accepted. See the tokens spent on the first attempt, the retries and the work that never passed review.
 
-**New in [v1.2.0](https://github.com/brianmcguire/headpond/releases/tag/v1.2.0)** · [Automatic adaptive routing](docs/adaptive-routing.md) · [OpenClaw setup](docs/openclaw.md) · [Upgrade](docs/agent-costs.md#upgrade-an-existing-installation) · [Watch the routing walkthrough (1:49)](https://youtu.be/Timrlv62ZWM)
+**New in [v1.2.0](https://github.com/brianmcguire/headpond/releases/tag/v1.2.0)** · [Automatic adaptive routing](docs/adaptive-routing.md) · [OpenClaw setup](docs/openclaw.md) · [Upgrade](docs/agent-costs.md#upgrade-an-existing-installation) · [Watch the routing walkthrough (1:49)](https://youtu.be/u2SMFIHZnME)
 
 A cheaper model can cost more if it needs several attempts. **Can more work stay local without lowering quality?** The new simulator uses reviewed outcomes and a side-by-side evidence check to decide whether to change one routing rule. Try a spending approval, watch the next request change models, then reject the result to see the rule roll back. Your existing gateway and its policies stay separate.
 
@@ -103,7 +103,7 @@ curl -i http://127.0.0.1:8080/v1/chat/completions \
   --data '{"model":"headpond.auto","messages":[{"role":"user","content":"Draft release notes. We added CSV export and fixed sorting."}]}'
 ```
 
-**OpenClaw.** On the machine that runs the helper, install the skill with `openclaw skills install @brianmcguire/headpond --version 1.2.0`. For older installations, [upgrade the gateway and skill](docs/agent-costs.md#upgrade-an-existing-installation). In your current chat, ask the agent to run the skill's Python helper with `--list-workflows`. Confirm the IDs above, then send this request.
+**OpenClaw.** On the machine that runs the helper, install the skill with `openclaw skills install @brianmcguire/headpond --version 1.2.1`. For older installations, [upgrade the gateway and skill](docs/agent-costs.md#upgrade-an-existing-installation). In your current chat, ask the agent to run the skill's Python helper with `--list-workflows`. Confirm the IDs above, then send this request.
 
 > Use Headpond with headpond.auto. Send “Draft release notes. We added CSV export and fixed sorting.” once. Return the resolved workflow, model and run ID.
 
@@ -113,7 +113,7 @@ curl -i http://127.0.0.1:8080/v1/chat/completions \
 
 [![HeadPond for OpenClaw. Automatic Adaptive Routing.](docs/media/automatic-routing-thumbnail.png)](https://youtu.be/S5v2CVljuOM)
 
-- [Headpond for OpenClaw · Automatic adaptive routing (1:49)](https://youtu.be/Timrlv62ZWM). Jump to [a spending exception](https://youtu.be/Timrlv62ZWM?t=19), [missing evidence](https://youtu.be/Timrlv62ZWM?t=46) or [the separate real-model trial](https://youtu.be/Timrlv62ZWM?t=83). The OpenShell isolation tests and real hardware shown in the video are [documented separately](docs/routing-evidence.md).
+- [Headpond for OpenClaw · Automatic adaptive routing (1:49)](https://youtu.be/u2SMFIHZnME). Jump to [a spending exception](https://youtu.be/u2SMFIHZnME?t=19), [missing evidence](https://youtu.be/u2SMFIHZnME?t=46) or [the separate real-model trial](https://youtu.be/u2SMFIHZnME?t=83). The OpenShell isolation tests and real hardware shown in the video are [documented separately](docs/routing-evidence.md).
 - [LLM tokenomics overview (2:45)](https://youtu.be/S5v2CVljuOM). Follow a request through validation, retry and review to see why both attempts affect the cost of an accepted result.
 - [Agent walkthrough (1:30)](https://youtu.be/leiSzJrNx3Q). Follow OpenClaw from a cost preview to a receipt. [Reproduce the example](docs/agent-costs.md#try-it-without-credentials) or [download the original video and captions](https://github.com/brianmcguire/headpond/releases/tag/v1.1.0).
 
