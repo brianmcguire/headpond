@@ -196,6 +196,8 @@ The gateway starts from `HEADPOND_CONFIG` (default [config/demo.json](config/dem
 
 Open an issue to propose a workflow, conformance fixture, or provider integration. Use synthetic or public data in examples.
 
+**Maintainers** can run `python3 tools/clawhub_release.py check` before submitting skill changes. Follow the [ClawHub release guide](docs/openclaw.md#publish-an-update-to-clawhub) to check the exact package, publish and verify the live audit.
+
 ## License
 
 Headpond is licensed under the [Apache License, Version 2.0](LICENSE).

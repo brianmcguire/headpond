@@ -150,13 +150,46 @@ For a remote host, view the dashboard through an SSH tunnel. For example, run `s
 
 ## Publish an update to ClawHub
 
-After testing from OpenClaw, a maintainer can sign in with the ClawHub CLI and publish the skill folder from the repository root. The public package is published under `@brianmcguire/headpond`.
+GitHub runs **skill-security** and **docker** on pushes and pull requests. Only the maintainer's explicit `publish` command uploads a release. Use the [release script](../tools/clawhub_release.py) from the repository root. A direct CLI or website upload bypasses these checks.
 
-```bash
-clawhub login
-clawhub skill publish ./skills/headpond --slug headpond --name Headpond
+### Check a change locally
+
+Install Python 3.11+ and [uv](https://docs.astral.sh/uv/getting-started/installation/) with `uvx`. No ClawHub account or model API key is needed. The first run downloads the isolated scanner and Python 3.12 if needed.
+
+```sh
+python3 tools/clawhub_release.py check
 ```
 
-Wait for the registry checks to complete, then use the listing's install command. The gateway image remains a separate install. ClawHub distributes the skill under MIT-0. The Headpond gateway is Apache 2.0. [ClawHub publishing](https://docs.openclaw.ai/clawhub/publishing) · [ClawHub skill license](https://docs.openclaw.ai/clawhub/skill-format#license)
+The check reads the working skill folder. It requires zero findings, a zero risk score, a SAFE recommendation and complete inspection of every file. A missing report, unresolved local reference, excluded asset, partial analysis or suppressed finding stops the check. Keep gateway-only paths in this guide, use the self-contained SVG icon and keep tool declarations aligned with the helper. Fix reported problems and rerun the check.
+
+### Prepare and publish
+
+1. Test the skill in OpenClaw. Update the skill version in the [manifest](../skills/headpond/SKILL.md), [README](../README.md), this guide and [upgrade guide](agent-costs.md). Leave the gateway version alone for a skill-only release.
+2. Push the changes, merge them to `main` and wait for [both checks](https://github.com/brianmcguire/headpond/actions/workflows/smoke.yml) on the exact commit. Use that commit locally.
+3. Install the [GitHub CLI](https://cli.github.com/) and the tested ClawHub CLI with `npm install --global clawhub@0.28.0`. Sign in locally with `gh auth login` and `clawhub login` if needed. Keep publishing credentials off GitHub Actions.
+4. Replace the sample version and notes below. Rehearse first. The dry run checks the target and file fingerprint without uploading. A stale installation pin is reported in rehearsal and blocks publication.
+
+```sh
+python3 tools/clawhub_release.py dry-run 1.1.4
+```
+
+5. When the release is approved, publish once.
+
+```sh
+python3 tools/clawhub_release.py publish 1.1.4 --changelog "Describe the changes in this release"
+```
+
+The command exports committed skill files into a fresh directory, rescans them, verifies both GitHub jobs and checks the original listing, owner, download count and CLI fingerprint. It uploads those same files with GitHub provenance. It never creates a replacement listing or migrates ownership.
+
+[Hosted ClawScan](https://docs.openclaw.ai/clawhub/cli#scan---slug-slug) runs after submission. The command waits up to 15 minutes and checks the public version, file hashes, icon, download count and final verdict. Even a clean status fails verification if ClawHub reports warnings. A failed verification cannot undo an upload. If interrupted, check the existing attempt before taking further action.
+
+```sh
+clawhub skill publication @brianmcguire/headpond --version 1.1.4 --json
+python3 tools/clawhub_release.py verify 1.1.4
+```
+
+Run `verify` from the released commit once the version is publicly tagged latest. It compares the public package with that commit without uploading. If a warning appears, inspect the audit and fix the cause in a new patch on the same listing.
+
+The gateway image remains a separate install. ClawHub distributes the skill under MIT-0. The Headpond gateway is Apache 2.0. [ClawHub publishing](https://docs.openclaw.ai/clawhub/publishing) · [ClawHub skill license](https://docs.openclaw.ai/clawhub/skill-format#license)
 
 An explicit workflow tool is a future plugin option. OpenClaw also supports custom OpenAI-compatible providers. Headpond accepts buffered text calls, so validate streaming, tools, authentication, and agent lifecycle behavior before considering it as an agent's default provider. [OpenClaw custom providers](https://docs.openclaw.ai/concepts/model-providers/custom-providers)

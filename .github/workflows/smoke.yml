@@ -6,6 +6,21 @@ permissions:
   contents: read
 
 jobs:
+  skill-security:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install isolated scanner runner
+        run: |
+          python3 -m venv "$RUNNER_TEMP/uv"
+          "$RUNNER_TEMP/uv/bin/python" -m pip install uv==0.9.27
+          echo "$RUNNER_TEMP/uv/bin" >> "$GITHUB_PATH"
+      - name: Check ClawHub package and full scan coverage
+        run: python3 tools/clawhub_release.py check
+
   docker:
     runs-on: ubuntu-latest
     timeout-minutes: 10
