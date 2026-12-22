@@ -4,10 +4,10 @@
 
 ## Watch the demo
 
-| [▶ Dashboard tour · 2:28](https://youtu.be/trWJYw8RCO0) | [▶ Animated demo · 2:10](https://youtu.be/wv3usSpmylo) |
+| [▶ Dashboard tour · 2:28](https://youtu.be/trWJYw8RCO0) | [▶ Animated demo · 1:52](https://youtu.be/WkuZgOTCbG0) |
 | :---: | :---: |
-| [![Watch automatic adaptive routing and LLM tokenomics in the Headpond dashboard](docs/media/automatic-routing-thumbnail.png)](https://youtu.be/trWJYw8RCO0) | [![Watch Pip route an OpenClaw request between local and hosted models](docs/media/pip-animated-demo-thumbnail.jpg)](https://youtu.be/wv3usSpmylo) |
-| [Set up adaptive routing](docs/live-routing.md) and see when a workflow can move more requests to a local model. | Follow Pip through a failed check and a retry. [Trace the cost of one accepted result](docs/agent-costs.md#try-it-without-credentials). |
+| [![Watch automatic adaptive routing and LLM tokenomics in the Headpond dashboard](docs/media/automatic-routing-thumbnail.png)](https://youtu.be/trWJYw8RCO0) | [![Watch Pip use Headpond to route three OpenClaw requests under different business rules](docs/media/pip-animated-demo-thumbnail.jpg)](https://youtu.be/WkuZgOTCbG0) |
+| [Set up adaptive routing](docs/live-routing.md) and see when a workflow can move more requests to a local model. | Pip handles three launch-day requests. How did a 2¢ draft become an 8¢ customer update? [Trace the retry](docs/agent-costs.md#try-it-without-credentials). |
 
 Both videos use sample data and prices. [Download the videos and English captions](https://github.com/brianmcguire/headpond/releases/tag/v1.3.0).
 
@@ -128,7 +128,7 @@ curl -i http://127.0.0.1:8080/v1/chat/completions \
   --data '{"model":"headpond.auto","messages":[{"role":"user","content":"Draft release notes. We added CSV export and fixed sorting."}]}'
 ```
 
-**OpenClaw.** On the machine that runs the helper, install the skill with `openclaw skills install @brianmcguire/headpond --version 1.3.4`. For older installations, [upgrade the gateway and skill](docs/agent-costs.md#upgrade-an-existing-installation). In your current chat, ask the agent to run the skill's Python helper with `--list-workflows`. Confirm the IDs above, then send this request.
+**OpenClaw.** On the machine that runs the helper, install the skill with `openclaw skills install @brianmcguire/headpond --version 1.3.5`. For older installations, [upgrade the gateway and skill](docs/agent-costs.md#upgrade-an-existing-installation). In your current chat, ask the agent to run the skill's Python helper with `--list-workflows`. Confirm the IDs above, then send this request.
 
 > Use Headpond with headpond.auto. Send “Draft release notes. We added CSV export and fixed sorting.” once. Return the resolved workflow, model and run ID.
 

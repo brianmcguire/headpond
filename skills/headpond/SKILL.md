@@ -10,10 +10,10 @@ metadata: {"openclaw":{"requires":{"bins":["python3"]}}}
 
 Preview a business workflow in OpenClaw, then use your local Headpond gateway to see which model ran, how many tokens it used and what each attempt cost.
 
-| [▶ Dashboard tour · 2:28](https://youtu.be/trWJYw8RCO0) | [▶ Animated demo · 2:10](https://youtu.be/wv3usSpmylo) |
+| [▶ Dashboard tour · 2:28](https://youtu.be/trWJYw8RCO0) | [▶ Animated demo · 1:52](https://youtu.be/WkuZgOTCbG0) |
 | :---: | :---: |
-| [![Watch automatic adaptive routing and LLM tokenomics in the Headpond dashboard](https://raw.githubusercontent.com/brianmcguire/headpond/84016eaeebc32df976ae3789c77cf3c8ad6a90b1/docs/media/automatic-routing-thumbnail.png)](https://youtu.be/trWJYw8RCO0) | [![Watch Pip route an OpenClaw request between local and hosted models](https://raw.githubusercontent.com/brianmcguire/headpond/84016eaeebc32df976ae3789c77cf3c8ad6a90b1/docs/media/pip-animated-demo-thumbnail.jpg)](https://youtu.be/wv3usSpmylo) |
-| See how a workflow owner sets up adaptive routing in the gateway dashboard. | Follow Pip through a failed check and a retry. See what one accepted result costs. |
+| [![Watch automatic adaptive routing and LLM tokenomics in the Headpond dashboard](https://raw.githubusercontent.com/brianmcguire/headpond/84016eaeebc32df976ae3789c77cf3c8ad6a90b1/docs/media/automatic-routing-thumbnail.png)](https://youtu.be/trWJYw8RCO0) | [![Watch Pip use Headpond to route three OpenClaw requests under different business rules](https://raw.githubusercontent.com/brianmcguire/headpond/84016eaeebc32df976ae3789c77cf3c8ad6a90b1/docs/media/pip-animated-demo-thumbnail.jpg)](https://youtu.be/WkuZgOTCbG0) |
+| See how a workflow owner sets up adaptive routing in the gateway dashboard. | Pip handles three launch-day requests. See how a 2¢ draft and a 6¢ retry add up to one 8¢ customer update. |
 
 Both videos use sample data and prices. [Download the videos and English captions](https://github.com/brianmcguire/headpond/releases/tag/v1.3.0).
 
@@ -53,7 +53,7 @@ Return the helper to the team gateway for the remaining examples. Automatic inta
 
 ## Preview the cost before running a workflow
 
-With the v1.3.0 gateway running the team example above and skill v1.3.4 installed, try this in OpenClaw.
+With the v1.3.0 gateway running the team example above and skill v1.3.5 installed, try this in OpenClaw.
 
 > Preview Headpond workflow release.notes for “Draft release notes. We added CSV export.” Use a $0.01 estimate limit. Show the route, possible retry, total estimate and decision. Stop before execution.
 
@@ -92,7 +92,7 @@ The team policy from the startup steps above contains **project.brief** and **re
 With the gateway running, use a second terminal to install the skill for your agent. For an existing installation, use `openclaw skills update @brianmcguire/headpond` in place of the install command.
 
 ```sh
-openclaw skills install @brianmcguire/headpond --version 1.3.4
+openclaw skills install @brianmcguire/headpond --version 1.3.5
 openclaw skills info headpond
 ```
 
