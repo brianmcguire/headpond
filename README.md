@@ -4,7 +4,7 @@
 
 ## Watch the demo
 
-| [▶ Dashboard tour · 2:28](https://youtu.be/trWJYw8RCO0) | [▶ Animated demo · 1:52](https://youtu.be/WkuZgOTCbG0) |
+| [▶ Dashboard tour on YouTube · 2:28](https://youtu.be/trWJYw8RCO0) | [▶ Animated demo on YouTube · 1:52](https://youtu.be/WkuZgOTCbG0) |
 | :---: | :---: |
 | [![Watch automatic adaptive routing and LLM tokenomics in the Headpond dashboard](docs/media/automatic-routing-thumbnail.png)](https://youtu.be/trWJYw8RCO0) | [![Watch Pip use Headpond to route three OpenClaw requests under different business rules](docs/media/pip-animated-demo-thumbnail.jpg)](https://youtu.be/WkuZgOTCbG0) |
 | [Set up adaptive routing](docs/live-routing.md) and see when a workflow can move more requests to a local model. | Pip handles three launch-day requests. How did a 2¢ draft become an 8¢ customer update? [Trace the retry](docs/agent-costs.md#try-it-without-credentials). |
